@@ -418,17 +418,12 @@ const SYM={
  dia:'<svg viewBox="0 0 100 100"><polygon points="50,4 94,50 50,96 6,50" fill="#EA5529"/></svg>'};
 const NC=[['hex','عدد السماوات التي خلقها الله',7],['star','عدد أبواب الجنة',8],['moon','عدد أركان الإسلام',5],['tri','عدد ركعات صلاة المغرب',3],['dia','عدد الأشهر الحُرُم',4]];
 const NOPT=['سبأ','فاطر','يس','الصافات'];
-let nv=['','','','',''],nx=['','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
+let ncmsg=null,nv=['','','','',''],nx=['','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
 const toEn=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');
 function nums(){
   const T=k=>`<div class="t">${SYM[k]}</div>`;
   panel.innerHTML=`<h2 class="ptitle">المعادلة السرّية</h2>
-  <p class="lead">اعرف قيمة كل رمز من الأوراق واكتبها، ثم حُلَّ المعادلة… <b>الناتج رقم سورةٍ في المصحف!</b></p>
-  <span class="warn-note">انتبه! بعض الأوراق للتمويه فقط</span>
-  <p class="sec">الأوراق</p>
-  <div class="ncards">${NC.map((c,i)=>`<div class="nc${nmark?(nmark[i]?' ok':' bad'):''}"><div class="sym">${SYM[c[0]]}</div><p>${c[1]}</p>
-    <label class="nin">=<input inputmode="numeric" maxlength="2" data-n="${i}" value="${nv[i]?AR(nv[i]):''}" aria-label="${c[1]}"></label></div>`).join('')}</div>
-  <div class="tools"><button class="btn" id="nchk">تحقّق من الأوراق</button></div>
+  <p class="lead">حُلَّ المعادلة… <b>الناتج رقم سورةٍ في المصحف!</b> قيمة كل رمز تلقاها في الأوراق تحت.</p>
   <p class="sec">المعادلة</p>
   <div class="eq${neqOk?' ok':''}" dir="ltr">
     <div class="eqrow"><span class="par">(</span>${T('star')}<span class="op">+</span>${T('dia')}<span class="par">)</span><span class="op">×</span>${T('tri')}<span class="op">=</span><div class="q">${neqOk?AR(36):'؟'}</div></div>
@@ -443,15 +438,21 @@ function nums(){
     <p style="margin:0;font-weight:600">أحسنت! الناتج هو</p><p class="big">${AR(36)}</p>
     <p style="margin:10px 0 0;font-weight:700;font-size:19px">السورة رقم ٣٦ في المصحف… ما اسمها؟</p>
     <div class="q2">${NOPT.map(o=>`<button class="opt${nsolved&&o==='يس'?' ok':''}" data-q="num" data-o="${o}" ${nsolved?'disabled':''}>سورة ${o}</button>`).join('')}</div>
-    <p class="ayah${nsolved?' show':''}">﴿يسٓ ۝ وَالْقُرْآنِ الْحَكِيمِ﴾ <span style="font-size:15px">[يس: ١-٢]</span><br><span style="color:var(--y);font-size:16px">سورة يس مكية، وآياتها ٨٣ — بطل! حللت اللغز كاملاً</span></p>
+    <p class="ayah${nsolved?' show':''}">﴿يسٓ (١) وَالْقُرْآنِ الْحَكِيمِ (٢)﴾<br><span style="color:var(--y);font-size:16px">سورة يس مكية، وآياتها ٨٣ — بطل! حللت اللغز كاملاً</span></p>
     <div id="shareN" ${nsolved?'':'hidden'}>${shareBox('today')}</div>
-  </div>`;
+  </div>
+  <div style="margin-top:26px"><span class="warn-note">انتبه! بعض الأوراق للتمويه فقط</span></div>
+  <p class="sec">الأوراق: اعرف قيمة كل رمز من هنا</p>
+  <div class="ncards">${NC.map((c,i)=>`<div class="nc${nmark?(nmark[i]?' ok':' bad'):''}"><div class="sym">${SYM[c[0]]}</div><p>${c[1]}</p>
+    <label class="nin">=<input inputmode="numeric" maxlength="2" data-n="${i}" value="${nv[i]?AR(nv[i]):''}" aria-label="${c[1]}"></label></div>`).join('')}</div>
+  <div class="tools"><button class="btn" id="nchk">تحقّق من الأوراق</button></div>
+  <div class="msg ${ncmsg?'show '+ncmsg[0]:''}" id="ncmsg">${ncmsg?ncmsg[1]:''}</div>`;
 }
 function numSay(c,t){nmsg=[c,t];const m=document.getElementById('nmsg');if(m){m.className='msg show '+c;m.textContent=t}}
 function numCheckCards(){
-  if(nv.some(v=>v==='')){numSay('hint','اكتب رقماً في كل ورقة أولاً.');return}
+  if(nv.some(v=>v==='')){ncmsg=['hint','اكتب رقماً في كل ورقة أولاً.'];const m=document.getElementById('ncmsg');m.className='msg show hint';m.textContent=ncmsg[1];return}
   nmark=NC.map((c,i)=>+nv[i]===c[2]);const ok=nmark.filter(Boolean).length;
-  nmsg=ok===5?['hint','ممتاز! كل الأوراق صحيحة. الآن عوّض الرموز في المعادلة.']:['warn',`${AR(ok)} من ٥ صحيحة… الأخضر صحيح والبرتقالي راجعه.`];
+  ncmsg=ok===5?['hint','ممتاز! كل الأوراق صحيحة. الآن ارجع فوق وعوّض الرموز في المعادلة.']:['warn',`${AR(ok)} من ٥ صحيحة… الأخضر صحيح والبرتقالي راجعه.`];
   nums();
 }
 function numCheckEq(){
