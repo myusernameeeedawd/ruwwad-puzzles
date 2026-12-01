@@ -120,6 +120,9 @@ footer img{width:34px;height:auto;opacity:.9}
 .eq input{width:84px;height:60px;border-radius:16px;border:0;background:var(--y);color:var(--navy);font:700 30px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
 .eq input::placeholder{color:rgba(31,42,102,.55)}
 .eq.ok input{background:var(--g);color:#fff}
+.eq input.good{background:var(--g)!important;color:#fff;border-style:solid;border-color:var(--g)}
+.eq input.wrong{background:var(--o)!important;color:#fff;border-style:solid;border-color:#FFB4A0}
+.nc p{font-size:16px;min-height:44px}
 .warn-note{display:inline-block;margin:0 0 6px;padding:4px 14px;border-radius:999px;background:rgba(234,85,41,.25);color:#FFD2C8;font-weight:700;font-size:15px}
 @media(max-width:430px){.eq{padding:14px 4px}.eqrow{gap:3px}.eq .t,.eq input.nx{width:40px;height:46px;border-radius:12px}.eq .t svg{width:28px;height:28px}.eq .q,.eq input{width:52px;height:46px;font-size:22px;border-radius:12px}.eq .par{font-size:36px}.eq .op{font-size:21px}}
 .sharebox{margin-top:18px;padding:16px;border-radius:20px;background:rgba(255,255,255,.1);text-align:center}
@@ -223,11 +226,11 @@ header img.land{animation:land .6s ease-out}
 <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gateT">
   <form class="gate-card" id="gateForm" novalidate>
     <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0C53 40 60 47 100 50C60 53 53 60 50 100C47 60 40 53 0 50C40 47 47 40 50 0Z" fill="#FFCF63"/></svg>
-    <h2 id="gateT">أهلاً بك يا بطل!</h2>
-    <p>قبل ما تبدأ، اكتب اسمك الثنائي (اسمك واسم أبيك أو كنيتك)</p>
+    <h2 id="gateT">ما شاء الله، حللت اللغز!</h2>
+    <p>اكتب اسمك الثنائي (اسمك واسم أبيك أو كنيتك) عشان نجهّز صورة إنجازك</p>
     <input id="gateName" maxlength="40" autocomplete="name" placeholder="مثال: عبد الرحمن أحمد" aria-label="الاسم الثنائي">
     <p class="gate-err" id="gateErr" aria-live="polite"></p>
-    <button class="btn main" type="submit" style="width:100%;min-height:52px;font-size:19px">ابدأ</button>
+    <button class="btn main" type="submit" style="width:100%;min-height:52px;font-size:19px">جهّز صورتي</button>
   </form>
 </div>
 
@@ -279,7 +282,7 @@ const SEEN=new Set(),LOGGED=new Set();
 let NAME='';try{NAME=localStorage.getItem('rw_name')||''}catch(e){}
 const DEV=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'جوال':'كمبيوتر';
 let CUR=null;
-function logVisit(p){if(!NAME||SEEN.has(p.id))return;SEEN.add(p.id);track({t:'visit',p:p.title,dev:DEV,n:NAME})}
+function logVisit(p){if(SEEN.has(p.id))return;SEEN.add(p.id);track({t:'visit',p:p.title,dev:DEV,n:NAME})}
 const PLABEL={today:'لغز الأرقام',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
 
 const pick=document.getElementById('pick'),panel=document.getElementById('panel'),foot=document.getElementById('foot');
@@ -402,7 +405,7 @@ function tapCell(r,c){
   path.push([r,c]);
   const ps=path.map(p=>p.join(',')).join('|');
   const w=Object.keys(PL).find(k=>PL[k].map(p=>p.join(',')).join('|')===ps);
-  if(w){path=[];if(found.has(w))wsMsg=['hint','وجدت «'+w+'» من قبل.'];else{found.add(w);wsMsg=['hint','أحسنت! وجدت نبي الله '+w+' عليه السلام.'];if(found.size===7){if(!LOGGED.has('anbiya')){LOGGED.add('anbiya');track({t:'solve',p:PLABEL.anbiya})}setTimeout(()=>showWinPop('anbiya'),700)}}}
+  if(w){path=[];if(found.has(w))wsMsg=['hint','وجدت «'+w+'» من قبل.'];else{found.add(w);wsMsg=['hint','أحسنت! وجدت نبي الله '+w+' عليه السلام.'];if(found.size===7)setTimeout(()=>finish('anbiya'),700)}}
   else if(path.length>=4&&!Object.values(PL).some(cs=>cs.length>path.length&&cs.slice(0,path.length).map(p=>p.join(',')).join('|')===ps)){
     wsMsg=['warn','«'+path.map(p=>G[p[0]][p[1]]).join('')+'» ليس من الأسماء المطلوبة… ربما فخ! حاول مرة ثانية.'];path=[]}
   anbiya();
@@ -418,18 +421,18 @@ const SYM={
  dia:'<svg viewBox="0 0 100 100"><polygon points="50,4 94,50 50,96 6,50" fill="#EA5529"/></svg>'};
 const NC=[['hex','عدد السماوات التي خلقها الله',7],['star','عدد أبواب الجنة',8],['moon','عدد أركان الإسلام',5],['tri','عدد ركعات صلاة المغرب',3],['dia','عدد الأشهر الحُرُم',4]];
 const NOPT=['سبأ','فاطر','يس','الصافات'];
-let ncmsg=null,nv=['','','','',''],nx=['','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
+let xmark=null,nv=['','','','',''],nx=['','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
 const toEn=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');
 function nums(){
   const T=k=>`<div class="t">${SYM[k]}</div>`;
   panel.innerHTML=`<h2 class="ptitle">المعادلة السرّية</h2>
-  <p class="lead">حُلَّ المعادلة… <b>الناتج رقم سورةٍ في المصحف!</b> قيمة كل رمز تلقاها في الأوراق تحت.</p>
+  <p class="lead">حُلَّ المعادلة… <b>الناتج رقم سورةٍ في المصحف!</b> اقرأ الأوراق تحت واستنتج قيمة كل رمز.</p>
   <p class="sec">المعادلة</p>
   <div class="eq${neqOk?' ok':''}" dir="ltr">
     <div class="eqrow"><span class="par">(</span>${T('star')}<span class="op">+</span>${T('dia')}<span class="par">)</span><span class="op">×</span>${T('tri')}<span class="op">=</span><div class="q">${neqOk?AR(36):'؟'}</div></div>
     <div class="eqsep"></div>
-    <div class="eqrow"><span class="par">(</span>${[0,1].map(i=>`<input class="nx" inputmode="numeric" maxlength="2" data-x="${i}" value="${nx[i]?AR(nx[i]):''}" aria-label="${['قيمة النجمة','قيمة المعيّن'][i]}">`).join('<span class="op">+</span>')}<span class="par">)</span><span class="op">×</span><input class="nx" inputmode="numeric" maxlength="2" data-x="2" value="${nx[2]?AR(nx[2]):''}" aria-label="قيمة المثلث"><span class="op">=</span>
-    <input id="neq" inputmode="numeric" maxlength="3" placeholder="؟" value="${neq?AR(neq):''}" aria-label="ناتج المعادلة" ${neqOk?'disabled':''}></div>
+    <div class="eqrow"><span class="par">(</span>${[0,1].map(i=>`<input class="nx${xmark?(xmark[i]?' good':' wrong'):''}" inputmode="numeric" maxlength="2" data-x="${i}" value="${nx[i]?AR(nx[i]):''}" aria-label="${['قيمة النجمة','قيمة المعيّن'][i]}">`).join('<span class="op">+</span>')}<span class="par">)</span><span class="op">×</span><input class="nx${xmark?(xmark[2]?' good':' wrong'):''}" inputmode="numeric" maxlength="2" data-x="2" value="${nx[2]?AR(nx[2]):''}" aria-label="قيمة المثلث"><span class="op">=</span>
+    <input id="neq" class="${xmark?(xmark[3]?'good':'wrong'):''}" inputmode="numeric" maxlength="3" placeholder="؟" value="${neq?AR(neq):''}" aria-label="ناتج المعادلة" ${neqOk?'disabled':''}></div>
   </div>
   <p style="margin:8px 0 0;font-size:15px;opacity:.85">اكتب قيمة كل رمز في المربعات البيضاء، ثم اكتب الناتج في المربع الأصفر.</p>
   <div class="tools"><button class="btn main" id="echk" ${neqOk?'disabled':''}>تحقّق من الناتج</button><button class="btn" id="nhint">تلميح</button></div>
@@ -442,23 +445,21 @@ function nums(){
     <div id="shareN" ${nsolved?'':'hidden'}>${shareBox('today')}</div>
   </div>
   <div style="margin-top:26px"><span class="warn-note">انتبه! بعض الأوراق للتمويه فقط</span></div>
-  <p class="sec">الأوراق: اعرف قيمة كل رمز من هنا</p>
-  <div class="ncards">${NC.map((c,i)=>`<div class="nc${nmark?(nmark[i]?' ok':' bad'):''}"><div class="sym">${SYM[c[0]]}</div><p>${c[1]}</p>
-    <label class="nin">=<input inputmode="numeric" maxlength="2" data-n="${i}" value="${nv[i]?AR(nv[i]):''}" aria-label="${c[1]}"></label></div>`).join('')}</div>
-  <div class="tools"><button class="btn" id="nchk">تحقّق من الأوراق</button></div>
-  <div class="msg ${ncmsg?'show '+ncmsg[0]:''}" id="ncmsg">${ncmsg?ncmsg[1]:''}</div>`;
+  <p class="sec">الأوراق: كل رمز له قيمة… فكّر واستنتجها!</p>
+  <div class="ncards">${NC.map(c=>`<div class="nc"><div class="sym">${SYM[c[0]]}</div><p>${c[1]}</p></div>`).join('')}</div>`;
 }
 function numSay(c,t){nmsg=[c,t];const m=document.getElementById('nmsg');if(m){m.className='msg show '+c;m.textContent=t}}
-function numCheckCards(){
-  if(nv.some(v=>v==='')){ncmsg=['hint','اكتب رقماً في كل ورقة أولاً.'];const m=document.getElementById('ncmsg');m.className='msg show hint';m.textContent=ncmsg[1];return}
-  nmark=NC.map((c,i)=>+nv[i]===c[2]);const ok=nmark.filter(Boolean).length;
-  ncmsg=ok===5?['hint','ممتاز! كل الأوراق صحيحة. الآن ارجع فوق وعوّض الرموز في المعادلة.']:['warn',`${AR(ok)} من ٥ صحيحة… الأخضر صحيح والبرتقالي راجعه.`];
-  nums();
-}
+const XANS=[8,4,3,36],XNAME=['النجمة ✦','المعيّن ◆','المثلث ▲','الناتج'];
 function numCheckEq(){
-  if(!neq){numSay('hint','اكتب ناتج المعادلة في المربع الأصفر.');return}
-  if(+neq===36){neqOk=true;nmsg=null;nums();document.getElementById('nwin').scrollIntoView({behavior:'smooth',block:'center'})}
-  else{numSay('warn','الناتج غير صحيح… تأكد من قيم الرموز، واحسب ما بين القوسين أولاً.')}
+  const v=[nx[0],nx[1],nx[2],neq];
+  if(v.some(x=>x==='')){numSay('hint','اكتب رقماً في كل المربعات: قيمة كل رمز في المربعات البيضاء، والناتج في المربع الأصفر.');return}
+  xmark=v.map((x,i)=>+x===XANS[i]);
+  if(xmark.every(Boolean)){neqOk=true;nmsg=null;nums();document.getElementById('nwin').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const bad=xmark.map((ok,i)=>ok?'':XNAME[i]).filter(Boolean);
+  let t;
+  if(!xmark[0]||!xmark[1]||!xmark[2])t='غلط في قيمة: '+bad.filter(n=>n!=='الناتج').join('، ')+'. المربعات البرتقالية غلط والخضراء صح… ارجع للأوراق وفكّر: أيّ ورقة تخص هذا الرمز؟';
+  else t='قيم الرموز كلها صح 👍 بس الناتج غلط… احسب اللي بين القوسين أولاً، ثم اضرب.';
+  nmsg=['warn',t];nums();
 }
 function numOpt(o){
   if(nsolved)return;
@@ -466,15 +467,14 @@ function numOpt(o){
   if(!right)return;
   nsolved=true;document.querySelectorAll('.opt[data-q="num"]').forEach(x=>x.disabled=true);
   document.querySelector('#nwin .ayah').classList.add('show');document.getElementById('shareN').hidden=false;
-  if(!LOGGED.has('today')){LOGGED.add('today');track({t:'solve',p:PLABEL.today})}
-  setTimeout(()=>showWinPop('today'),1200);
+  setTimeout(()=>finish('today'),1200);
 }
 panel.addEventListener('input',e=>{
   const t=e.target;if(t.tagName!=='INPUT')return;
   const v=toEn(t.value).slice(0,t.maxLength);
   if(t.dataset.n!==undefined){nv[+t.dataset.n]=v;if(nmark){nmark=null;t.closest('.nc').classList.remove('ok','bad')}}
-  else if(t.dataset.x!==undefined)nx[+t.dataset.x]=v;
-  else if(t.id==='neq')neq=v;
+  else if(t.dataset.x!==undefined){nx[+t.dataset.x]=v;t.classList.remove('good','wrong')}
+  else if(t.id==='neq'){neq=v;t.classList.remove('good','wrong')}
 });
 panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')numCheckEq()});
 
@@ -579,15 +579,19 @@ panel.addEventListener('click',e=>{
   if(e.target.closest('#ws-reset')){found=new Set();path=[];wsMsg=null;anbiya();return}
   if(e.target.closest('#ws-clear')){path=[];wsMsg=null;anbiya();return}
   const o=e.target.closest('.opt');
-  if(o&&o.dataset.q==='sira'){const right=o.dataset.o==='الأحزاب';o.classList.add(right?'ok':'bad');if(right){document.querySelectorAll('.opt').forEach(x=>x.disabled=true);document.getElementById('ayah').classList.add('show');document.getElementById('shareT').hidden=false;if(!LOGGED.has('sira')){LOGGED.add('sira');track({t:'solve',p:PLABEL.sira})}setTimeout(()=>showWinPop('sira'),1200)}return}
+  if(o&&o.dataset.q==='sira'){const right=o.dataset.o==='الأحزاب';o.classList.add(right?'ok':'bad');if(right){document.querySelectorAll('.opt').forEach(x=>x.disabled=true);document.getElementById('ayah').classList.add('show');document.getElementById('shareT').hidden=false;setTimeout(()=>finish('sira'),1200)}return}
   if(o&&o.dataset.q==='num'){numOpt(o);return}
-  if(e.target.closest('#nchk')){numCheckCards();return}
   if(e.target.closest('#echk')){numCheckEq();return}
-  if(e.target.closest('#nhint')){numSay('hint','تلميح: ليست كل الأوراق في المعادلة… ابحث عن الرموز الثلاثة اللي تظهر فيها، وابدأ بما بين القوسين.');return}
+  if(e.target.closest('#nhint')){numSay('hint','تلميح: كل ورقة فيها رمز وسؤال، وجواب السؤال هو قيمة الرمز. وانتبه: ورقتان للتمويه ما لها رمز في المعادلة!');return}
   const ss=e.target.closest('.seg button[data-smode]');if(ss){siraMode=ss.dataset.smode;sira();return}
 });
 function firstName(){const p=(NAME||'بطل').split(' ');return /^(عبد|عبيد|أبو|ابو|أبي|ابي)$/.test(p[0])&&p[1]?p[0]+' '+p[1]:p[0]}
 const winPop=document.getElementById('winPop'),winPopCard=document.getElementById('winPopCard');
+let afterName=null;
+function finish(key){
+  const done=()=>{if(!LOGGED.has(key)){LOGGED.add(key);track({t:'solve',p:PLABEL[key],n:NAME})}showWinPop(key)};
+  if(NAME)done();else{afterName=done;openGate()}
+}
 function showWinPop(key){
   const first=firstName();
   winPopCard.innerHTML=`<svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0C53 40 60 47 100 50C60 53 53 60 50 100C47 60 40 53 0 50C40 47 47 40 50 0Z" fill="#FFCF63"/></svg>
@@ -626,7 +630,7 @@ function intro(done){
 const UNLOCK_KEY='rw_unlock_w3';
 function unlockSeen(){try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}}
 function maybeUnlock(){
-  if(introBusy||!NAME||!gate.hidden||unlockSeen()||!CUR||CUR.kind!=='today')return;
+  if(introBusy||!gate.hidden||unlockSeen()||!CUR||CUR.kind!=='today')return;
   try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){}
   const u=document.getElementById('unl');u.classList.remove('out','ready');u.hidden=false;
   const go=document.getElementById('unlGo');
@@ -643,13 +647,13 @@ document.getElementById('gateForm').addEventListener('submit',e=>{
   const parts=v.split(' ').filter(x=>x.length>=2);
   if(parts.length<2){gErr.textContent='اكتب اسمك الثنائي: اسمك واسم أبيك أو كنيتك';gName.focus();return}
   const changed=v!==NAME;NAME=v;try{localStorage.setItem('rw_name',v)}catch(err){}
-  gate.hidden=true;setWho();if(changed)SEEN.clear();if(CUR)logVisit(CUR);setTimeout(maybeUnlock,300);
+  gate.hidden=true;setWho();const cb=afterName;afterName=null;if(cb)cb();
 });
 document.getElementById('whoChange').addEventListener('click',openGate);
 setWho();
 window.addEventListener('hashchange',()=>{show(location.hash.slice(1));maybeUnlock()});
 show(location.hash.slice(1)||'today');
-intro(()=>{if(!NAME)openGate();else maybeUnlock()});
+intro(maybeUnlock);
 }
 </script>
 </body>
