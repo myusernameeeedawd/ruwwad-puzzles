@@ -100,6 +100,23 @@ footer img{width:34px;height:auto;opacity:.9}
 .grid6 button:active{transform:scale(.94)}
 .grid6 button.sel{outline:4px solid var(--o);outline-offset:-4px;background:#FFE1D8}
 .count{margin:12px 0 0;font-weight:700;color:var(--y)}
+.ncards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.nc{position:relative;padding:14px 10px 12px;border-radius:12px;background:#fff;color:var(--navy);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;box-shadow:0 6px 0 rgba(31,42,102,.18)}
+.nc:nth-child(odd){transform:rotate(-1.5deg)}.nc:nth-child(even){transform:rotate(1.2deg)}
+.nc::before{content:"";position:absolute;top:-9px;left:50%;margin-left:-32px;width:64px;height:18px;background:rgba(255,207,99,.85);transform:rotate(-4deg)}
+.sym{width:48px;height:48px;border-radius:12px;background:var(--blue);display:grid;place-items:center}
+.sym svg{width:32px;height:32px}
+.nc p{margin:0;font-weight:700;font-size:15px;line-height:1.35;min-height:40px;display:grid;place-items:center}
+.nin{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--o);font-size:22px}
+.nin input{width:70px;height:48px;border-radius:12px;border:3px dashed rgba(74,90,168,.55);background:#F4F5FB;color:var(--navy);font:700 24px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
+.nc.ok .nin input{border:3px solid var(--g);background:#E3F4EC}.nc.bad .nin input{border:3px solid var(--o);background:#FDE6DE}
+.eq{margin-top:6px;padding:16px 10px;border-radius:24px;background:var(--deep);border:3px solid var(--navy);box-shadow:0 8px 0 rgba(31,42,102,.35);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.eq .t{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;place-items:center}.eq .t svg{width:42px;height:42px}
+.eq .op{font-size:34px;font-weight:600}.eq .par{font-size:56px;color:var(--y);line-height:1}
+.eq input{width:84px;height:60px;border-radius:16px;border:0;background:var(--y);color:var(--navy);font:700 30px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
+.eq input::placeholder{color:rgba(31,42,102,.55)}
+.eq.ok input{background:var(--g);color:#fff}
+.warn-note{display:inline-block;margin:0 0 6px;padding:4px 14px;border-radius:999px;background:rgba(234,85,41,.25);color:#FFD2C8;font-weight:700;font-size:15px}
 .sharebox{margin-top:18px;padding:16px;border-radius:20px;background:rgba(255,255,255,.1);text-align:center}
 .sharebox input{display:block;width:100%;max-width:360px;min-height:50px;margin:10px auto;border-radius:14px;border:0;padding:0 14px;font:inherit;font-size:18px;text-align:center;color:var(--navy)}
 .sharebox input:focus-visible{outline:3px solid var(--y)}
@@ -166,8 +183,8 @@ const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 const PUZ=[
   {id:'anbiya',kind:'done',tag:'تم ✓',title:'أسماء الأنبياء',sub:'انتهى… اعرض الحل أو أعد الحل'},
-  {id:'today',kind:'today',tag:'لغز اليوم',title:'رحلةٌ في السيرة',sub:'رتّب الأحداث واكتشف الوصف'},
-  {id:'soon2',kind:'soon',tag:'قريباً',title:'لغز الأرقام',sub:'تلميح: حساب ومصحف'},
+  {id:'sira',kind:'done',tag:'تم ✓',title:'رحلةٌ في السيرة',sub:'انتهى… اعرض الحل أو أعد الحل'},
+  {id:'today',kind:'today',tag:'لغز اليوم',title:'لغز الأرقام',sub:'اعرف قيمة كل رمز وحلّ المعادلة'},
   {id:'soon1',kind:'soon',tag:'قريباً',title:'لغز الرموز السرّية',sub:'تلميح: لكل رمز حرف'}
 ];
 const EV=[['مولد النبي ﷺ في عام الفيل','خ'],['نزول الوحي في غار حراء','ا'],['رحلة الإسراء والمعراج','ت'],['الهجرة إلى المدينة','م'],['غزوة بدر الكبرى','ا'],['غزوة أُحُد','ل'],['غزوة الخندق','ن'],['صلح الحديبية','ب'],['فتح مكة','ي'],['غزوة تبوك','ي'],['حجة الوداع','ن']];
@@ -182,7 +199,7 @@ let NAME='';try{NAME=localStorage.getItem('rw_name')||''}catch(e){}
 const DEV=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'جوال':'كمبيوتر';
 let CUR=null;
 function logVisit(p){if(!NAME||SEEN.has(p.id))return;SEEN.add(p.id);track({t:'visit',p:p.title,dev:DEV,n:NAME})}
-const PLABEL={today:'رحلةٌ في السيرة',anbiya:'أسماء الأنبياء (إعادة)'};
+const PLABEL={today:'لغز الأرقام',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
 
 const pick=document.getElementById('pick'),panel=document.getElementById('panel'),foot=document.getElementById('foot');
 
@@ -191,8 +208,20 @@ function renderPick(cur){
     ${p.kind==='soon'?LOCK:''}<span class="tag t-${p.kind}">${p.tag}</span><b>${p.title}</b><small>${p.sub}</small></button>`).join('');
 }
 
-function today(){
-  panel.innerHTML=`<h2 class="ptitle">رحلةٌ في السيرة</h2>
+let siraMode='sol';
+function sira(){
+  const seg=`<div class="seg"><button data-smode="sol" aria-pressed="${siraMode==='sol'}">عرض الحل</button><button data-smode="play" aria-pressed="${siraMode==='play'}">إعادة الحل</button></div>`;
+  if(siraMode==='sol'){
+    panel.innerHTML=`${seg}<span class="done-stamp">تم ✓ — هذا هو الحل</span>
+    <h2 class="ptitle">رحلةٌ في السيرة</h2>
+    <p class="lead">انتهى وقت هذا اللغز، وهذه إجابته: الأحداث مرتّبة من الأقدم إلى الأحدث، وحروفها تكوّن الوصف. تريد تجرّب بنفسك؟ اضغط «إعادة الحل».</p>
+    <div class="road">${EV.map((e,i)=>`<div class="bead"><button class="full ok" tabindex="-1" aria-label="${AR(i+1)}: ${e[0]}">${e[1]}</button><span>${AR(i+1)}</span></div>`).join('')}</div>
+    <div class="hl" style="margin-top:14px">${EV.map((e,i)=>`<p style="border-color:var(--g)"><span>${AR(i+1)}. ${e[0]}</span><b>${e[1]}</b></p>`).join('')}</div>
+    <div class="win show"><p style="margin:0;font-weight:600">الوصف المخفي:</p><p class="big">خاتم النبيين</p>
+    <p class="ayah show">﴿مَّا كَانَ مُحَمَّدٌ أَبَا أَحَدٍ مِّن رِّجَالِكُمْ وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾<br><span style="color:var(--y);font-size:16px">[الأحزاب: ٤٠]</span></p></div>`;
+    return;
+  }
+  panel.innerHTML=`${seg}<span class="done-stamp" style="background:var(--y)">إعادة الحل — تدريب</span><h2 class="ptitle">رحلةٌ في السيرة</h2>
   <p class="lead">اضغط على الأحداث بالترتيب من <b>الأقدم إلى الأحدث</b>، وكل حدث يضع حرفه على الطريق… لتكتشف وصفاً قرآنياً لنبيّنا محمد ﷺ</p>
   <p class="sec">بطاقات الأحداث (مبعثرة!)</p>
   <div class="cards" id="cards"></div>
@@ -212,7 +241,7 @@ function today(){
     <p style="margin:14px 0 0;font-weight:700;font-size:19px">سؤال أخير: في أي سورة ورد هذا الوصف؟</p>
     <div class="q2" id="q2"></div>
     <p class="ayah" id="ayah">﴿مَّا كَانَ مُحَمَّدٌ أَبَا أَحَدٍ مِّن رِّجَالِكُمْ وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾<br><span style="color:var(--y);font-size:16px">[الأحزاب: ٤٠] — بطل! حللت اللغز كاملاً</span></p>
-    <div id="shareT" hidden>${shareBox('today')}</div>
+    <div id="shareT" hidden>${shareBox('sira')}</div>
   </div>`;
   drawCards();drawRoad();
   document.getElementById('undo').onclick=()=>{if(solved)return;placed.pop();clearMsg();drawCards();drawRoad()};
@@ -241,7 +270,7 @@ function check(){
 function showWin(){
   const w=document.getElementById('win');w.classList.add('show');
   const opts=['آل عمران','الأحزاب','الفتح','محمد'];
-  document.getElementById('q2').innerHTML=opts.map(o=>`<button class="opt" data-o="${o}">سورة ${o}</button>`).join('');
+  document.getElementById('q2').innerHTML=opts.map(o=>`<button class="opt" data-q="sira" data-o="${o}">سورة ${o}</button>`).join('');
   w.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
@@ -298,9 +327,73 @@ function tapCell(r,c){
   anbiya();
 }
 
+
+/* ---------- لغز الأرقام ---------- */
+const SYM={
+ hex:'<svg viewBox="0 0 100 100"><polygon points="50,7 88,29 88,71 50,93 12,71 12,29" fill="none" stroke="#66B598" stroke-width="11"/></svg>',
+ star:'<svg viewBox="0 0 100 100"><path d="M50 4C54 38 62 46 96 50C62 54 54 62 50 96C46 62 38 54 4 50C38 46 46 38 50 4Z" fill="#FFCF63"/></svg>',
+ moon:'<svg viewBox="0 0 100 100"><path d="M60 8A44 44 0 1 0 94 70A36 36 0 1 1 60 8Z" fill="#FFFFFF"/></svg>',
+ tri:'<svg viewBox="0 0 100 100"><polygon points="50,8 94,88 6,88" fill="#66B598"/></svg>',
+ dia:'<svg viewBox="0 0 100 100"><polygon points="50,4 94,50 50,96 6,50" fill="#EA5529"/></svg>'};
+const NC=[['hex','عدد السماوات التي خلقها الله',7],['star','عدد أبواب الجنة',8],['moon','عدد أركان الإسلام',5],['tri','عدد ركعات صلاة المغرب',3],['dia','عدد الأشهر الحُرُم',4]];
+const NOPT=['سبأ','فاطر','يس','الصافات'];
+let nv=['','','','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
+const toEn=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');
+function nums(){
+  const T=k=>`<div class="t">${SYM[k]}</div>`;
+  panel.innerHTML=`<h2 class="ptitle">المعادلة السرّية</h2>
+  <p class="lead">اعرف قيمة كل رمز من الأوراق واكتبها، ثم حُلَّ المعادلة… <b>الناتج رقم سورةٍ في المصحف!</b></p>
+  <span class="warn-note">انتبه! بعض الأوراق للتمويه فقط</span>
+  <p class="sec">الأوراق</p>
+  <div class="ncards">${NC.map((c,i)=>`<div class="nc${nmark?(nmark[i]?' ok':' bad'):''}"><div class="sym">${SYM[c[0]]}</div><p>${c[1]}</p>
+    <label class="nin">=<input inputmode="numeric" maxlength="2" data-n="${i}" value="${nv[i]?AR(nv[i]):''}" aria-label="${c[1]}"></label></div>`).join('')}</div>
+  <div class="tools"><button class="btn" id="nchk">تحقّق من الأوراق</button></div>
+  <p class="sec">المعادلة</p>
+  <div class="eq${neqOk?' ok':''}" dir="ltr"><span class="par">(</span>${T('star')}<span class="op">+</span>${T('dia')}<span class="par">)</span><span class="op">×</span>${T('tri')}<span class="op">=</span>
+    <input id="neq" inputmode="numeric" maxlength="3" placeholder="؟" value="${neq?AR(neq):''}" aria-label="ناتج المعادلة" ${neqOk?'disabled':''}></div>
+  <div class="tools"><button class="btn main" id="echk" ${neqOk?'disabled':''}>تحقّق من الناتج</button><button class="btn" id="nhint">تلميح</button></div>
+  <div class="msg ${nmsg?'show '+nmsg[0]:''}" id="nmsg">${nmsg?nmsg[1]:''}</div>
+  <div class="win${neqOk?' show':''}" id="nwin">
+    <p style="margin:0;font-weight:600">أحسنت! الناتج هو</p><p class="big">${AR(36)}</p>
+    <p style="margin:10px 0 0;font-weight:700;font-size:19px">السورة رقم ٣٦ في المصحف… ما اسمها؟</p>
+    <div class="q2">${NOPT.map(o=>`<button class="opt${nsolved&&o==='يس'?' ok':''}" data-q="num" data-o="${o}" ${nsolved?'disabled':''}>سورة ${o}</button>`).join('')}</div>
+    <p class="ayah${nsolved?' show':''}">﴿يسٓ ۝ وَالْقُرْآنِ الْحَكِيمِ﴾ <span style="font-size:15px">[يس: ١-٢]</span><br><span style="color:var(--y);font-size:16px">سورة يس مكية، وآياتها ٨٣ — بطل! حللت اللغز كاملاً</span></p>
+    <div id="shareN" ${nsolved?'':'hidden'}>${shareBox('today')}</div>
+  </div>`;
+}
+function numSay(c,t){nmsg=[c,t];const m=document.getElementById('nmsg');if(m){m.className='msg show '+c;m.textContent=t}}
+function numCheckCards(){
+  if(nv.some(v=>v==='')){numSay('hint','اكتب رقماً في كل ورقة أولاً.');return}
+  nmark=NC.map((c,i)=>+nv[i]===c[2]);const ok=nmark.filter(Boolean).length;
+  nmsg=ok===5?['hint','ممتاز! كل الأوراق صحيحة. الآن عوّض الرموز في المعادلة.']:['warn',`${AR(ok)} من ٥ صحيحة… الأخضر صحيح والبرتقالي راجعه.`];
+  nums();
+}
+function numCheckEq(){
+  if(!neq){numSay('hint','اكتب ناتج المعادلة في المربع الأصفر.');return}
+  if(+neq===36){neqOk=true;nmsg=null;nums();document.getElementById('nwin').scrollIntoView({behavior:'smooth',block:'center'})}
+  else{numSay('warn','الناتج غير صحيح… تأكد من قيم الرموز، واحسب ما بين القوسين أولاً.')}
+}
+function numOpt(o){
+  if(nsolved)return;
+  const right=o.dataset.o==='يس';o.classList.add(right?'ok':'bad');
+  if(!right)return;
+  nsolved=true;document.querySelectorAll('.opt[data-q="num"]').forEach(x=>x.disabled=true);
+  document.querySelector('#nwin .ayah').classList.add('show');document.getElementById('shareN').hidden=false;
+  if(!LOGGED.has('today')){LOGGED.add('today');track({t:'solve',p:PLABEL.today})}
+  setTimeout(()=>showWinPop('today'),1200);
+}
+panel.addEventListener('input',e=>{
+  const t=e.target;if(t.tagName!=='INPUT')return;
+  const v=toEn(t.value).slice(0,t.maxLength);
+  if(t.dataset.n!==undefined){nv[+t.dataset.n]=v;if(nmark){nmark=null;t.closest('.nc').classList.remove('ok','bad')}}
+  else if(t.id==='neq')neq=v;
+});
+panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')numCheckEq()});
+
 /* ---------- share image ---------- */
 const CARDS={
-  today:{title:'رحلةٌ في السيرة',beads:'خاتمالنبيين',lines:['خاتم النبيين'],sub:'﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]'},
+  today:{title:'لغز الأرقام',lines:['سورة يس'],sub:'(٨ + ٤) × ٣ = ٣٦  •  سورة مكية آياتها ٨٣'},
+  sira:{title:'رحلةٌ في السيرة',beads:'خاتمالنبيين',lines:['خاتم النبيين'],sub:'﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]'},
   anbiya:{title:'أسماء الأنبياء',lines:['يونس • موسى • صالح • يوسف','داود • شعيب • عيسى'],sub:'عليهم الصلاة والسلام'}
 };
 function shareBox(key){
@@ -381,7 +474,7 @@ function show(id){
   const p=PUZ.find(x=>x.id===id)||PUZ.find(x=>x.kind==='today');
   renderPick(p.id);
   CUR=p;logVisit(p);
-  if(p.kind==='today')today();else if(p.kind==='done')anbiya();else soon(p);
+  if(p.kind==='today')nums();else if(p.id==='sira')sira();else if(p.kind==='done')anbiya();else soon(p);
   foot.textContent=p.kind==='today'?'أسرع في الحل، غيرك قارب على الانتهاء!':'كونوا قريبين من القناة… سيكون هناك تحديات مميزة أخرى قريــباً';
   try{if(location.hash.slice(1)!==p.id)history.replaceState(null,'','#'+p.id)}catch(e){}
 }
@@ -393,12 +486,17 @@ panel.addEventListener('click',e=>{
   const bd=e.target.closest('.bead button');
   if(bd&&!solved){const i=+bd.dataset.i;if(placed[i]!==undefined){placed.splice(i,1);clearMsg();drawCards();drawRoad()}return}
   const sb=e.target.closest('.sharebox button');if(sb){shareFlow(sb);return}
-  const sg=e.target.closest('.seg button');if(sg){wsMode=sg.dataset.mode;path=[];wsMsg=null;anbiya();return}
+  const sg=e.target.closest('.seg button[data-mode]');if(sg){wsMode=sg.dataset.mode;path=[];wsMsg=null;anbiya();return}
   const gc=e.target.closest('.grid6 button');if(gc){tapCell(+gc.dataset.r,+gc.dataset.c);return}
   if(e.target.closest('#ws-reset')){found=new Set();path=[];wsMsg=null;anbiya();return}
   if(e.target.closest('#ws-clear')){path=[];wsMsg=null;anbiya();return}
   const o=e.target.closest('.opt');
-  if(o){const right=o.dataset.o==='الأحزاب';o.classList.add(right?'ok':'bad');if(right){document.querySelectorAll('.opt').forEach(x=>x.disabled=true);document.getElementById('ayah').classList.add('show');document.getElementById('shareT').hidden=false;if(!LOGGED.has('today')){LOGGED.add('today');track({t:'solve',p:PLABEL.today})}setTimeout(()=>showWinPop('today'),1200)}}
+  if(o&&o.dataset.q==='sira'){const right=o.dataset.o==='الأحزاب';o.classList.add(right?'ok':'bad');if(right){document.querySelectorAll('.opt').forEach(x=>x.disabled=true);document.getElementById('ayah').classList.add('show');document.getElementById('shareT').hidden=false;if(!LOGGED.has('sira')){LOGGED.add('sira');track({t:'solve',p:PLABEL.sira})}setTimeout(()=>showWinPop('sira'),1200)}return}
+  if(o&&o.dataset.q==='num'){numOpt(o);return}
+  if(e.target.closest('#nchk')){numCheckCards();return}
+  if(e.target.closest('#echk')){numCheckEq();return}
+  if(e.target.closest('#nhint')){numSay('hint','تلميح: ليست كل الأوراق في المعادلة… ابحث عن الرموز الثلاثة اللي تظهر فيها، وابدأ بما بين القوسين.');return}
+  const ss=e.target.closest('.seg button[data-smode]');if(ss){siraMode=ss.dataset.smode;sira();return}
 });
 function firstName(){const p=(NAME||'بطل').split(' ');return /^(عبد|عبيد|أبو|ابو|أبي|ابي)$/.test(p[0])&&p[1]?p[0]+' '+p[1]:p[0]}
 const winPop=document.getElementById('winPop'),winPopCard=document.getElementById('winPopCard');
