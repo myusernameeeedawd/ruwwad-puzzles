@@ -110,13 +110,18 @@ footer img{width:34px;height:auto;opacity:.9}
 .nin{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--o);font-size:22px}
 .nin input{width:70px;height:48px;border-radius:12px;border:3px dashed rgba(74,90,168,.55);background:#F4F5FB;color:var(--navy);font:700 24px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
 .nc.ok .nin input{border:3px solid var(--g);background:#E3F4EC}.nc.bad .nin input{border:3px solid var(--o);background:#FDE6DE}
-.eq{margin-top:6px;padding:16px 10px;border-radius:24px;background:var(--deep);border:3px solid var(--navy);box-shadow:0 8px 0 rgba(31,42,102,.35);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.eq{margin-top:6px;padding:16px 10px;border-radius:24px;background:var(--deep);border:3px solid var(--navy);box-shadow:0 8px 0 rgba(31,42,102,.35);display:flex;flex-direction:column;align-items:center;gap:14px}
+.eqrow{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:clamp(3px,1.4vw,8px)}
+.eqsep{width:85%;border-top:2px dashed rgba(255,207,99,.35)}
+.eq .q{width:84px;height:60px;border-radius:16px;background:var(--y);color:var(--navy);display:grid;place-items:center;font-size:30px;font-weight:700}
+.eq input.nx{width:60px;background:rgba(255,255,255,.92);border:3px dashed rgba(255,207,99,.8)}
 .eq .t{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;place-items:center}.eq .t svg{width:42px;height:42px}
 .eq .op{font-size:34px;font-weight:600}.eq .par{font-size:56px;color:var(--y);line-height:1}
 .eq input{width:84px;height:60px;border-radius:16px;border:0;background:var(--y);color:var(--navy);font:700 30px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
 .eq input::placeholder{color:rgba(31,42,102,.55)}
 .eq.ok input{background:var(--g);color:#fff}
 .warn-note{display:inline-block;margin:0 0 6px;padding:4px 14px;border-radius:999px;background:rgba(234,85,41,.25);color:#FFD2C8;font-weight:700;font-size:15px}
+@media(max-width:430px){.eq{padding:14px 4px}.eqrow{gap:3px}.eq .t,.eq input.nx{width:40px;height:46px;border-radius:12px}.eq .t svg{width:28px;height:28px}.eq .q,.eq input{width:52px;height:46px;font-size:22px;border-radius:12px}.eq .par{font-size:36px}.eq .op{font-size:21px}}
 .sharebox{margin-top:18px;padding:16px;border-radius:20px;background:rgba(255,255,255,.1);text-align:center}
 .sharebox input{display:block;width:100%;max-width:360px;min-height:50px;margin:10px auto;border-radius:14px;border:0;padding:0 14px;font:inherit;font-size:18px;text-align:center;color:var(--navy)}
 .sharebox input:focus-visible{outline:3px solid var(--y)}
@@ -337,7 +342,7 @@ const SYM={
  dia:'<svg viewBox="0 0 100 100"><polygon points="50,4 94,50 50,96 6,50" fill="#EA5529"/></svg>'};
 const NC=[['hex','عدد السماوات التي خلقها الله',7],['star','عدد أبواب الجنة',8],['moon','عدد أركان الإسلام',5],['tri','عدد ركعات صلاة المغرب',3],['dia','عدد الأشهر الحُرُم',4]];
 const NOPT=['سبأ','فاطر','يس','الصافات'];
-let nv=['','','','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
+let nv=['','','','',''],nx=['','',''],nmark=null,neq='',neqOk=false,nsolved=false,nmsg=null;
 const toEn=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');
 function nums(){
   const T=k=>`<div class="t">${SYM[k]}</div>`;
@@ -349,8 +354,13 @@ function nums(){
     <label class="nin">=<input inputmode="numeric" maxlength="2" data-n="${i}" value="${nv[i]?AR(nv[i]):''}" aria-label="${c[1]}"></label></div>`).join('')}</div>
   <div class="tools"><button class="btn" id="nchk">تحقّق من الأوراق</button></div>
   <p class="sec">المعادلة</p>
-  <div class="eq${neqOk?' ok':''}" dir="ltr"><span class="par">(</span>${T('star')}<span class="op">+</span>${T('dia')}<span class="par">)</span><span class="op">×</span>${T('tri')}<span class="op">=</span>
+  <div class="eq${neqOk?' ok':''}" dir="ltr">
+    <div class="eqrow"><span class="par">(</span>${T('star')}<span class="op">+</span>${T('dia')}<span class="par">)</span><span class="op">×</span>${T('tri')}<span class="op">=</span><div class="q">${neqOk?AR(36):'؟'}</div></div>
+    <div class="eqsep"></div>
+    <div class="eqrow"><span class="par">(</span>${[0,1].map(i=>`<input class="nx" inputmode="numeric" maxlength="2" data-x="${i}" value="${nx[i]?AR(nx[i]):''}" aria-label="${['قيمة النجمة','قيمة المعيّن'][i]}">`).join('<span class="op">+</span>')}<span class="par">)</span><span class="op">×</span><input class="nx" inputmode="numeric" maxlength="2" data-x="2" value="${nx[2]?AR(nx[2]):''}" aria-label="قيمة المثلث"><span class="op">=</span>
     <input id="neq" inputmode="numeric" maxlength="3" placeholder="؟" value="${neq?AR(neq):''}" aria-label="ناتج المعادلة" ${neqOk?'disabled':''}></div>
+  </div>
+  <p style="margin:8px 0 0;font-size:15px;opacity:.85">اكتب قيمة كل رمز في المربعات البيضاء، ثم اكتب الناتج في المربع الأصفر.</p>
   <div class="tools"><button class="btn main" id="echk" ${neqOk?'disabled':''}>تحقّق من الناتج</button><button class="btn" id="nhint">تلميح</button></div>
   <div class="msg ${nmsg?'show '+nmsg[0]:''}" id="nmsg">${nmsg?nmsg[1]:''}</div>
   <div class="win${neqOk?' show':''}" id="nwin">
@@ -386,6 +396,7 @@ panel.addEventListener('input',e=>{
   const t=e.target;if(t.tagName!=='INPUT')return;
   const v=toEn(t.value).slice(0,t.maxLength);
   if(t.dataset.n!==undefined){nv[+t.dataset.n]=v;if(nmark){nmark=null;t.closest('.nc').classList.remove('ok','bad')}}
+  else if(t.dataset.x!==undefined)nx[+t.dataset.x]=v;
   else if(t.id==='neq')neq=v;
 });
 panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')numCheckEq()});
