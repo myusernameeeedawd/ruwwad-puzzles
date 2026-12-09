@@ -238,13 +238,20 @@ header img.land{animation:land .6s ease-out}
 @keyframes bvpop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
 .bv-s{margin:0 0 14px;font-size:19px;font-weight:600;animation:bvup .5s ease-out .8s both}
 @keyframes bvup{from{opacity:0;transform:translateY(14px)}}
-.bv-w{display:flex;justify-content:center;gap:8px;direction:rtl;margin-bottom:22px}
-.bv-w span{width:52px;height:60px;display:grid;place-items:center;border-radius:14px;background:#fff;color:var(--navy);font-size:34px;font-weight:700;animation:bvflip .5s cubic-bezier(.2,1.6,.4,1) both}
+.bv-stage{position:relative;height:clamp(130px,30vw,190px);margin-bottom:18px}
+.bv-w{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;direction:rtl}
+.bv-big{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(84px,25vw,160px);font-weight:700;color:#fff;text-shadow:0 0 30px rgba(255,207,99,.9),0 8px 0 rgba(0,0,0,.25);animation:bvbig 1s cubic-bezier(.2,1.7,.4,1) both;line-height:1}
+@keyframes bvbig{0%{opacity:0;transform:scale(.1)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+.bv-w span{width:52px;height:60px;display:grid;place-items:center;border-radius:14px;background:#fff;color:var(--navy);font-size:34px;font-weight:700;animation:bvflip .5s cubic-bezier(.2,1.6,.4,1) both,bvgo .4s ease-in forwards}
+@keyframes bvgo{to{opacity:0;transform:scale(.3)}}
 @keyframes bvflip{from{opacity:0;transform:rotateY(90deg) scale(.6)}}
 .bv-go{animation:bvup .5s ease-out both}
-.conf i{position:absolute;top:-20px;left:var(--x);width:10px;height:16px;border-radius:3px;background:var(--c);transform:rotate(var(--r));animation:cf var(--t) linear var(--d) infinite;z-index:1}
-@keyframes cf{to{transform:translateY(110vh) rotate(calc(var(--r) + 720deg))}}
-@media(prefers-reduced-motion:reduce){.bravo *{animation-duration:.01s!important;animation-iteration-count:1!important}.conf{display:none}}
+.fall i{position:absolute;width:var(--s);z-index:1;animation:burst 1.1s cubic-bezier(.2,1.3,.4,1) var(--bd) both}
+.fall b{display:block;transform:rotate(var(--r));animation:flt var(--ft) ease-in-out var(--fd) infinite alternate}
+.fall svg{display:block;width:100%;height:auto;opacity:.9}
+@keyframes burst{from{transform:translate(var(--fx),var(--fy)) scale(.1);opacity:0}to{transform:none;opacity:1}}
+@keyframes flt{from{transform:translate(calc(var(--dx)*-1),0) rotate(calc(var(--r)*-1))}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.bravo *{animation-duration:.01s!important;animation-iteration-count:1!important}.fall{display:none}}
 </style>
 </head>
 <body>
@@ -563,12 +570,24 @@ function maze(){
   </div>`;
 }
 function mzSay(c,t){mz.msg=c?[c,t]:null;const m=document.getElementById('mzmsg');if(m){m.className='msg'+(c?' show '+c:'');m.textContent=t||''}}
+const MZICON={
+ rug:'<svg viewBox="0 0 60 80"><rect x="4" y="4" width="52" height="72" rx="4" fill="#66B598"/><rect x="9" y="9" width="42" height="62" rx="3" fill="none" stroke="#FFCF63" stroke-width="3"/><path d="M18 34 Q18 18 30 15 Q42 18 42 34 V60 H18Z" fill="#4A5AA8" stroke="#FFCF63" stroke-width="2.5"/><path d="M8 76v4M16 76v4M24 76v4M32 76v4M40 76v4M48 76v4M8 0v4M16 0v4M24 0v4M32 0v4M40 0v4M48 0v4" stroke="#FFCF63" stroke-width="2"/></svg>',
+ rug2:'<svg viewBox="0 0 60 80"><rect x="4" y="4" width="52" height="72" rx="4" fill="#EA5529"/><rect x="9" y="9" width="42" height="62" rx="3" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 36 Q18 20 30 16 Q42 20 42 36 V62 H18Z" fill="#FFCF63"/><circle cx="30" cy="46" r="4" fill="#EA5529"/></svg>',
+ beads:'<svg viewBox="0 0 60 70"><g fill="#FFCF63">'+Array.from({length:16},(_,i)=>{const t=i/16*Math.PI*2;return`<circle cx="${(30+20*Math.sin(t)).toFixed(1)}" cy="${(28-20*Math.cos(t)).toFixed(1)}" r="4"/>`}).join('')+'</g><circle cx="30" cy="48" r="5" fill="#66B598"/><path d="M30 53v8" stroke="#66B598" stroke-width="3"/><path d="M26 61h8l-2 8h-4z" fill="#66B598"/></svg>',
+ beads2:'<svg viewBox="0 0 60 70"><g fill="#fff">'+Array.from({length:14},(_,i)=>{const t=i/14*Math.PI*2;return`<circle cx="${(30+19*Math.sin(t)).toFixed(1)}" cy="${(28-19*Math.cos(t)).toFixed(1)}" r="4.2"/>`}).join('')+'</g><circle cx="30" cy="47" r="5" fill="#EA5529"/><path d="M30 52v9" stroke="#EA5529" stroke-width="3"/><path d="M26 61h8l-2 8h-4z" fill="#EA5529"/></svg>',
+ stand:'<svg viewBox="0 0 60 90"><rect x="6" y="80" width="48" height="8" rx="3" fill="#66B598"/><circle cx="30" cy="14" r="9" fill="#fff"/><path d="M18 30 Q30 22 42 30 L44 78 H16Z" fill="#fff"/><path d="M20 44 Q30 50 40 44" stroke="#4A5AA8" stroke-width="5" fill="none" stroke-linecap="round"/></svg>',
+ sujud:'<svg viewBox="0 0 90 60"><rect x="2" y="52" width="86" height="7" rx="3" fill="#66B598"/><circle cx="16" cy="44" r="8" fill="#fff"/><path d="M22 50 Q30 24 58 22 Q76 22 78 40 L80 52 H58 Q48 44 38 50Z" fill="#fff"/><path d="M26 52 L40 48" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',
+ ruku:'<svg viewBox="0 0 80 80"><rect x="2" y="72" width="76" height="7" rx="3" fill="#66B598"/><circle cx="14" cy="26" r="8" fill="#fff"/><path d="M20 22 H56 Q64 22 64 32 L62 72 H52 L54 38 H24 Q18 38 20 30Z" fill="#fff"/><path d="M28 36 L36 58" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>'};
 function mzCelebrate(){
   const o=document.createElement('div');o.className='bravo';o.setAttribute('role','dialog');
-  const conf=Array.from({length:36},(_,i)=>`<i style="--x:${(Math.random()*100).toFixed(1)}vw;--d:${(Math.random()*1.2).toFixed(2)}s;--t:${(2.2+Math.random()*1.6).toFixed(2)}s;--c:${['#FFCF63','#66B598','#EA5529','#fff'][i%4]};--r:${Math.floor(Math.random()*360)}deg"></i>`).join('');
-  o.innerHTML=`<div class="conf">${conf}</div><div class="bv-in"><div class="bv-star">★</div><h2 class="bv-t">أحسنت!</h2><p class="bv-s">وصلت إلى النهاية… والكلمة المخفية هي</p>
-  <div class="bv-w">${[...MZWORD].map((ch,i)=>`<span style="animation-delay:${1.1+i*.22}s">${ch}</span>`).join('')}</div>
-  <button class="btn main bv-go" style="animation-delay:${1.4+MZWORD.length*.22}s">تابع ⬅</button></div>`;
+  const keys=Object.keys(MZICON);
+  const fall=Array.from({length:18},(_,i)=>{const y=3+Math.random()*88,mid=y>20&&y<82,x=mid?(i%2?1+Math.random()*12:80+Math.random()*10):4+Math.random()*84,r=Math.floor(Math.random()*30-15),dir=Math.random()<.5?-1:1;
+    return `<i style="left:${x.toFixed(1)}vw;top:${y.toFixed(1)}vh;--fx:${(46-x).toFixed(1)}vw;--fy:${(46-y).toFixed(1)}vh;--bd:${(.9+Math.random()*.8).toFixed(2)}s;--s:${Math.floor(40+Math.random()*30)}px"><b style="--r:${r}deg;--dx:${dir*(14+Math.random()*22)|0}px;--dy:${-(8+Math.random()*16)|0}px;--ft:${(2.4+Math.random()*2).toFixed(2)}s;--fd:-${(Math.random()*3).toFixed(2)}s">${MZICON[keys[i%keys.length]]}</b></i>`}).join('');
+  const n=MZWORD.length,T=1.1+n*.22+.5;
+  o.innerHTML=`<div class="fall">${fall}</div><div class="bv-in"><div class="bv-star">★</div><h2 class="bv-t">أحسنت!</h2><p class="bv-s">وصلت إلى النهاية… والكلمة المخفية هي</p>
+  <div class="bv-stage"><div class="bv-w">${[...MZWORD].map((ch,i)=>`<span style="animation-delay:${1.1+i*.22}s,${T}s">${ch}</span>`).join('')}</div>
+  <div class="bv-big" style="animation-delay:${T+.25}s">${MZWORD}</div></div>
+  <button class="btn main bv-go" style="animation-delay:${T+1.1}s">تابع ⬅</button></div>`;
   document.body.appendChild(o);
   const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),350);const w=document.getElementById('mzwin');if(w)w.scrollIntoView({behavior:'smooth',block:'start'})};
   o.querySelector('.bv-go').onclick=close;
