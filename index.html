@@ -208,6 +208,22 @@ header img.land{animation:land .6s ease-out}
 .umsg p{margin:0;font-size:20px;font-weight:700}
 .umsg .btn{min-height:56px;padding:0 34px;font-size:20px;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.ulock,.ushk,.uL,.uR,.uburst i{animation:none}.ulock{opacity:0}.umsg{animation:none;opacity:1}}
+
+.mz-wrap{position:relative;max-width:600px;margin:6px auto 0;padding:10px;border-radius:24px;background:rgba(20,28,80,.28);touch-action:none}
+#mz{display:block;width:100%;height:auto}
+.mz-letters{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
+.mz-letters span{width:54px;height:54px;border-radius:14px;border:3px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:28px;font-weight:700}
+.mz-letters span.on{border:3px solid var(--y);background:var(--y);color:var(--navy);animation:tpop .3s ease-out}
+@keyframes tpop{from{transform:scale(.6)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px;justify-content:center;margin:16px auto 0;direction:ltr;user-select:none;-webkit-user-select:none}
+.pad button{border:0;border-radius:20px;background:#fff;color:var(--navy);font-size:34px;font-weight:700;box-shadow:0 6px 0 rgba(20,28,80,.45);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad button:active,.pad button.hit{transform:translateY(4px);box-shadow:0 2px 0 rgba(20,28,80,.45);background:var(--y)}
+.pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.mz-info{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.mz-info span{padding:6px 14px;border-radius:999px;background:rgba(20,28,80,.3);font-weight:700;font-size:15px}
+.mz-shake{animation:shk .35s ease-in-out}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(max-width:400px){.pad{grid-template-columns:repeat(3,66px);grid-template-rows:repeat(2,66px)}}
 </style>
 </head>
 <body>
@@ -251,7 +267,7 @@ header img.land{animation:land .6s ease-out}
     </svg>
     <div class="uburst" aria-hidden="true"><i style="--x:-150px;--y:-90px"></i><i style="--x:150px;--y:-100px"></i><i style="--x:-110px;--y:-170px"></i><i style="--x:120px;--y:-180px"></i><i style="--x:0px;--y:-210px"></i><i style="--x:-190px;--y:10px"></i><i style="--x:190px;--y:0px"></i><i style="--x:-140px;--y:110px"></i><i style="--x:140px;--y:120px"></i><i style="--x:-40px;--y:170px"></i><i style="--x:60px;--y:160px"></i><i style="--x:-70px;--y:-230px"></i></div>
   </div>
-  <div class="umsg"><small>تم فتح اللغز 🔓</small><h2 id="unlT">أهلاً بك في لغز الأسبوع الثالث!</h2><p>لغز الأرقام: المعادلة السرّية</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
+  <div class="umsg"><small>تم فتح اللغز 🔓</small><h2 id="unlT">أهلاً بك في لغز الأسبوع الرابع!</h2><p>متاهة الرواد: اجمع حروف الطريق</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
 </div>
 <main class="panel" id="panel" aria-live="polite"></main>
 
@@ -268,7 +284,8 @@ const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5"
 const PUZ=[
   {id:'anbiya',kind:'done',tag:'تم ✓',title:'أسماء الأنبياء',sub:'انتهى… اعرض الحل أو أعد الحل'},
   {id:'sira',kind:'done',tag:'تم ✓',title:'رحلةٌ في السيرة',sub:'انتهى… اعرض الحل أو أعد الحل'},
-  {id:'today',kind:'today',tag:'لغز اليوم',title:'لغز الأرقام',sub:'اعرف قيمة كل رمز وحلّ المعادلة'},
+  {id:'nums',kind:'done',tag:'تم ✓',title:'لغز الأرقام',sub:'انتهى… اعرض الحل أو أعد الحل'},
+  {id:'today',kind:'today',tag:'لغز اليوم',title:'متاهة الرواد',sub:'امشِ في المتاهة واجمع الحروف'},
   {id:'soon1',kind:'soon',tag:'قريباً',title:'لغز الرموز السرّية',sub:'تلميح: لكل رمز حرف'}
 ];
 const EV=[['مولد النبي ﷺ في عام الفيل','خ'],['نزول الوحي في غار حراء','ا'],['رحلة الإسراء والمعراج','ت'],['الهجرة إلى المدينة','م'],['غزوة بدر الكبرى','ا'],['غزوة أُحُد','ل'],['غزوة الخندق','ن'],['صلح الحديبية','ب'],['فتح مكة','ي'],['غزوة تبوك','ي'],['حجة الوداع','ن']];
@@ -283,7 +300,7 @@ let NAME='';try{NAME=localStorage.getItem('rw_name')||''}catch(e){}
 const DEV=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'جوال':'كمبيوتر';
 let CUR=null;
 function logVisit(p){if(SEEN.has(p.id))return;SEEN.add(p.id);track({t:'visit',p:p.title,dev:DEV,n:NAME})}
-const PLABEL={today:'لغز الأرقام',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
+const PLABEL={today:'متاهة الرواد',nums:'لغز الأرقام (إعادة)',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
 
 const pick=document.getElementById('pick'),panel=document.getElementById('panel'),foot=document.getElementById('foot');
 
@@ -442,7 +459,7 @@ function nums(){
     <p style="margin:10px 0 0;font-weight:700;font-size:19px">السورة رقم ٣٦ في المصحف… ما اسمها؟</p>
     <div class="q2">${NOPT.map(o=>`<button class="opt${nsolved&&o==='يس'?' ok':''}" data-q="num" data-o="${o}" ${nsolved?'disabled':''}>سورة ${o}</button>`).join('')}</div>
     <p class="ayah${nsolved?' show':''}">﴿يسٓ (١) وَالْقُرْآنِ الْحَكِيمِ (٢)﴾<br><span style="color:var(--y);font-size:16px">سورة يس مكية، وآياتها ٨٣ — بطل! حللت اللغز كاملاً</span></p>
-    <div id="shareN" ${nsolved?'':'hidden'}>${shareBox('today')}</div>
+    <div id="shareN" ${nsolved?'':'hidden'}>${shareBox('nums')}</div>
   </div>
   <div style="margin-top:26px"><span class="warn-note">انتبه! بعض الأوراق للتمويه فقط</span></div>
   <p class="sec">الأوراق: كل رمز له قيمة… فكّر واستنتجها!</p>
@@ -467,7 +484,7 @@ function numOpt(o){
   if(!right)return;
   nsolved=true;document.querySelectorAll('.opt[data-q="num"]').forEach(x=>x.disabled=true);
   document.querySelector('#nwin .ayah').classList.add('show');document.getElementById('shareN').hidden=false;
-  setTimeout(()=>finish('today'),1200);
+  setTimeout(()=>finish('nums'),1200);
 }
 panel.addEventListener('input',e=>{
   const t=e.target;if(t.tagName!=='INPUT')return;
@@ -478,9 +495,95 @@ panel.addEventListener('input',e=>{
 });
 panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')numCheckEq()});
 
+
+/* ---------- متاهة الرواد ---------- */
+const MZ={"n": 15, "w": ["2aaaeaaaac6ec6c", "6aaa9446c3d5395", "3c46e93d3a916a9", "693d56c16c2a92c", "3ae9793c17aeaa9", "6a96bec56bc56ac", "12a92913d2d5569", "6aac6c46b813d3c", "56ab95392c6c169", "53ac696ac79547c", "52c53a94396d795", "3c792e854693d2d", "693aa969552c129", "786eaa96d3afaa8", "3a93aa813aabaa8"], "L": [[1, 0, "ت"], [6, 7, "و"], [8, 13, "ك"], [9, 4, "ل"]], "D": [[1, 6, "ص"], [11, 13, "ب"], [7, 10, "ر"], [3, 13, "ف"], [6, 0, "ن"], [2, 11, "ق"], [4, 8, "م"], [8, 8, "ح"], [12, 10, "ي"]], "s": [0, 14], "g": [14, 0]};
+const MC=40,MN=MZ.n,MO={N:[-1,0,1],E:[0,1,2],S:[1,0,4],W:[0,-1,8]};
+const mzOpen=(r,c,d)=>(parseInt(MZ.w[r][c],16)&MO[d][2])>0;
+let mz={r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,trap:null,msg:null,solved:false};
+const MZOPT=['فَهُوَ حَسْبُهُ','فَلَهُ أَجْرُهُ','يَجْعَل لَّهُ مَخْرَجًا','فَإِنَّ اللَّهَ غَفُورٌ'];
+function mzSvg(){
+  const W=MN*MC;let s='';
+  for(let r=0;r<MN;r++)for(let c=0;c<MN;c++){
+    const x=c*MC,y=r*MC;
+    if(mz.seen.has(r+','+c))s+=`<rect x="${x+4}" y="${y+4}" width="${MC-8}" height="${MC-8}" rx="8" fill="rgba(102,181,152,.22)"/>`;
+    if(!mzOpen(r,c,'N')&&!(r===MZ.s[0]&&c===MZ.s[1]))s+=`<line x1="${x}" y1="${y}" x2="${x+MC}" y2="${y}"/>`;
+    if(!mzOpen(r,c,'W'))s+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+MC}"/>`;
+    if(r===MN-1&&!(r===MZ.g[0]&&c===MZ.g[1]))s+=`<line x1="${x}" y1="${y+MC}" x2="${x+MC}" y2="${y+MC}"/>`;
+    if(c===MN-1)s+=`<line x1="${x+MC}" y1="${y}" x2="${x+MC}" y2="${y+MC}"/>`;
+  }
+  const L=(arr,isD)=>arr.map(([r,c,ch])=>{
+    const got=!isD&&mz.got.some(g=>g[0]===r&&g[1]===c),tr=isD&&mz.trap&&mz.trap[0]===r&&mz.trap[1]===c;
+    const fill=got?'#66B598':tr?'#E5484D':'#FFCF63',tc=got||tr?'#fff':'#1F2A66';
+    return `<circle cx="${c*MC+MC/2}" cy="${r*MC+MC/2}" r="15" fill="${fill}"/><text x="${c*MC+MC/2}" y="${r*MC+MC/2+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${tc}" font-family="IBM Plex Sans Arabic,sans-serif">${ch}</text>`}).join('');
+  const px=mz.c*MC+MC/2,py=mz.r*MC+MC/2;
+  return `<svg id="mz" viewBox="-6 -30 ${W+12} ${W+60}" role="img" aria-label="المتاهة">
+  <text x="${MZ.s[1]*MC+MC/2}" y="-10" text-anchor="middle" font-size="15" font-weight="700" fill="#66B598" font-family="IBM Plex Sans Arabic,sans-serif">البداية ▼</text>
+  <text x="${MZ.g[1]*MC+MC/2}" y="${W+24}" text-anchor="middle" font-size="15" font-weight="700" fill="#FFCF63" font-family="IBM Plex Sans Arabic,sans-serif">▼ النهاية</text>
+  ${s.replace(/<line /g,'<line stroke="#fff" stroke-width="5" stroke-linecap="round" ')}${L(MZ.L,false)}${L(MZ.D,true)}
+  <circle cx="${px}" cy="${py}" r="13" fill="#fff" stroke="#66B598" stroke-width="6"/></svg>`;
+}
+function maze(){
+  panel.innerHTML=`<h2 class="ptitle">متاهة الرواد</h2>
+  <p class="lead">حرّك <b>الدائرة</b> من البداية حتى النهاية بالأسهم 👇 أو بأسهم الكيبورد. الحروف على <b>الطريق الصحيح</b> تكوّن كلمة عظيمة… وانتبه: بعض الحروف <b>فخّ</b> في طرق مسدودة!</p>
+  <div class="mz-letters" aria-label="الحروف التي جمعتها">${[0,1,2,3].map(i=>`<span class="${mz.got[i]?'on':''}">${mz.got[i]?mz.got[i][2]:''}</span>`).join('')}</div>
+  <div class="mz-wrap" id="mzw">${mzSvg()}</div>
+  <div class="pad" aria-label="أسهم الحركة"><button class="u" data-mv="N" aria-label="فوق">▲</button><button class="l" data-mv="W" aria-label="يسار">◀</button><button class="d" data-mv="S" aria-label="تحت">▼</button><button class="r" data-mv="E" aria-label="يمين">▶</button></div>
+  <div class="mz-info"><span>الخطوات: <b id="mzs">${AR(mz.steps)}</b></span><span>الحروف: <b id="mzg">${AR(mz.got.length)}</b> / ٤</span><button class="btn" id="mzreset" style="min-height:36px;padding:0 14px;font-size:15px">ابدأ من جديد</button></div>
+  <div class="msg ${mz.msg?'show '+mz.msg[0]:''}" id="mzmsg">${mz.msg?mz.msg[1]:''}</div>
+  <div class="win${mz.done?' show':''}" id="mzwin">
+    <p style="margin:0;font-weight:600">وصلت! الكلمة هي</p><p class="big">توكّل</p>
+    <p style="margin:10px 0 0;font-weight:700;font-size:19px">أكمل الآية: ﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ …﴾</p>
+    <div class="q2">${MZOPT.map(o=>`<button class="opt${mz.solved&&o===MZOPT[0]?' ok':''}" data-q="mz" data-o="${o}" ${mz.solved?'disabled':''}>${o}</button>`).join('')}</div>
+    <p class="ayah${mz.solved?' show':''}">﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ﴾ [الطلاق: ٣]<br><span style="color:var(--y);font-size:16px">يعني: الله يكفيه كل ما أهمّه — بطل! حللت المتاهة</span></p>
+    <div id="shareM" ${mz.solved?'':'hidden'}>${shareBox('today')}</div>
+  </div>`;
+}
+function mzSay(c,t){mz.msg=c?[c,t]:null;const m=document.getElementById('mzmsg');if(m){m.className='msg'+(c?' show '+c:'');m.textContent=t||''}}
+function mzMove(d){
+  if(mz.done||!CUR||CUR.id!=='today')return;
+  const w=document.getElementById('mzw');
+  if(!mzOpen(mz.r,mz.c,d)||(d==='N'&&mz.r===0)||(d==='S'&&mz.r===MN-1)){if(w){w.classList.remove('mz-shake');void w.offsetWidth;w.classList.add('mz-shake')}return}
+  mz.r+=MO[d][0];mz.c+=MO[d][1];mz.steps++;mz.seen.add(mz.r+','+mz.c);mz.trap=null;
+  const hit=MZ.L.find(([r,c])=>r===mz.r&&c===mz.c),trap=MZ.D.find(([r,c])=>r===mz.r&&c===mz.c);
+  if(hit&&!mz.got.some(g=>g[0]===hit[0]&&g[1]===hit[1])){mz.got.push(hit);mzSay('hint','أحسنت! وجدت حرف «'+hit[2]+'» — أنت على الطريق الصحيح 👍')}
+  else if(trap){mz.trap=trap;mzSay('warn','فخّ! حرف «'+trap[2]+'» في طريق مسدود… ارجع وجرّب طريقاً آخر.')}
+  else if(mz.msg&&mz.msg[0]==='warn')mzSay(null,'');
+  if(mz.r===MZ.g[0]&&mz.c===MZ.g[1]){mz.done=true;mzSay(null,'');maze();document.getElementById('mzwin').scrollIntoView({behavior:'smooth',block:'center'});return}
+  document.getElementById('mzw').innerHTML=mzSvg();
+  document.getElementById('mzs').textContent=AR(mz.steps);document.getElementById('mzg').textContent=AR(mz.got.length);
+  document.querySelectorAll('.mz-letters span').forEach((s,i)=>{const g=mz.got[i];if(g&&!s.classList.contains('on')){s.classList.add('on');s.textContent=g[2]}});
+}
+let mzHold=null;
+panel.addEventListener('pointerdown',e=>{const b=e.target.closest('.pad button');if(!b)return;e.preventDefault();const d=b.dataset.mv;mzMove(d);b.classList.add('hit');clearInterval(mzHold);let n=0;mzHold=setInterval(()=>{if(++n>2)mzMove(d)},120)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>panel.addEventListener(ev,()=>{clearInterval(mzHold);document.querySelectorAll('.pad .hit').forEach(b=>b.classList.remove('hit'))},true));
+document.addEventListener('keydown',e=>{const k={ArrowUp:'N',ArrowDown:'S',ArrowLeft:'W',ArrowRight:'E'}[e.key];if(!k||!CUR||CUR.id!=='today'||mz.done)return;if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;e.preventDefault();mzMove(k)});
+let mzT=null;
+panel.addEventListener('touchstart',e=>{if(e.target.closest('#mzw'))mzT=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+panel.addEventListener('touchend',e=>{if(!mzT)return;const t=e.changedTouches[0],dx=t.clientX-mzT[0],dy=t.clientY-mzT[1];mzT=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;mzMove(Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N'))});
+panel.addEventListener('click',e=>{
+  if(e.target.closest('#mzreset')){mz={r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,trap:null,msg:null,solved:false};maze();return}
+  const o=e.target.closest('.opt[data-q="mz"]');if(!o||mz.solved)return;
+  const right=o.dataset.o===MZOPT[0];o.classList.add(right?'ok':'bad');if(!right)return;
+  mz.solved=true;document.querySelectorAll('.opt[data-q="mz"]').forEach(x=>x.disabled=true);
+  document.querySelector('#mzwin .ayah').classList.add('show');document.getElementById('shareM').hidden=false;
+  setTimeout(()=>finish('today'),1200);
+});
+let numsMode='sol';
+function numsDone(){
+  const seg=`<div class="seg"><button data-nmode="sol" aria-pressed="${numsMode==='sol'}">عرض الحل</button><button data-nmode="play" aria-pressed="${numsMode==='play'}">إعادة الحل</button></div>`;
+  if(numsMode==='play'){nums();panel.insertAdjacentHTML('afterbegin',seg+'<span class="done-stamp" style="background:var(--y)">إعادة الحل — تدريب</span>');return}
+  panel.innerHTML=`${seg}<span class="done-stamp">تم ✓ — هذا هو الحل</span><h2 class="ptitle">لغز الأرقام: شيفرة المعادلة</h2>
+  <p class="lead">قيمة كل رمز من الأوراق، والورقتان الباقيتان للتمويه:</p>
+  <div class="hl"><p style="border-color:var(--g)"><span>✦ عدد أبواب الجنة</span><b>٨</b></p><p style="border-color:var(--g)"><span>◆ عدد الأشهر الحُرُم</span><b>٤</b></p><p style="border-color:var(--g)"><span>▲ عدد ركعات صلاة المغرب</span><b>٣</b></p></div>
+  <div class="win show"><p style="margin:0;font-weight:600">(٨ + ٤) × ٣ =</p><p class="big">٣٦</p><p class="ayah show">السورة رقم ٣٦ في المصحف: <b>سورة يس</b><br>﴿يسٓ (١) وَالْقُرْآنِ الْحَكِيمِ (٢)﴾</p></div>`;
+}
+panel.addEventListener('click',e=>{const b=e.target.closest('.seg button[data-nmode]');if(b){numsMode=b.dataset.nmode;numsDone()}});
+
 /* ---------- share image ---------- */
 const CARDS={
-  today:{title:'لغز الأرقام',lines:['سورة يس'],sub:'(٨ + ٤) × ٣ = ٣٦  •  سورة مكية آياتها ٨٣'},
+  today:{title:'متاهة الرواد',lines:['توكّل'],sub:'﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ﴾ [الطلاق: ٣]'},
+  nums:{title:'لغز الأرقام',lines:['سورة يس'],sub:'(٨ + ٤) × ٣ = ٣٦  •  سورة مكية آياتها ٨٣'},
   sira:{title:'رحلةٌ في السيرة',beads:'خاتمالنبيين',lines:['خاتم النبيين'],sub:'﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]'},
   anbiya:{title:'أسماء الأنبياء',lines:['يونس • موسى • صالح • يوسف','داود • شعيب • عيسى'],sub:'عليهم الصلاة والسلام'}
 };
@@ -562,7 +665,7 @@ function show(id){
   const p=PUZ.find(x=>x.id===id)||PUZ.find(x=>x.kind==='today');
   renderPick(p.id);
   CUR=p;logVisit(p);
-  if(p.kind==='today')nums();else if(p.id==='sira')sira();else if(p.kind==='done')anbiya();else soon(p);
+  if(p.kind==='today')maze();else if(p.id==='nums')numsDone();else if(p.id==='sira')sira();else if(p.kind==='done')anbiya();else soon(p);
   foot.textContent=p.kind==='today'?'أسرع في الحل، غيرك قارب على الانتهاء!':'كونوا قريبين من القناة… سيكون هناك تحديات مميزة أخرى قريــباً';
   try{if(location.hash.slice(1)!==p.id)history.replaceState(null,'','#'+p.id)}catch(e){}
 }
@@ -627,7 +730,7 @@ function intro(done){
   setTimeout(()=>lg.classList.remove('land'),4700);
 }
 /* ---------- فتح لغز الأسبوع ---------- */
-const UNLOCK_KEY='rw_unlock_w3';
+const UNLOCK_KEY='rw_unlock_w4';
 function unlockSeen(){try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}}
 function maybeUnlock(){
   if(introBusy||!gate.hidden||unlockSeen()||!CUR||CUR.kind!=='today')return;
