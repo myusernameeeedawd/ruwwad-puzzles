@@ -211,8 +211,8 @@ header img.land{animation:land .6s ease-out}
 
 .mz-wrap{position:relative;max-width:600px;margin:6px auto 0;padding:10px;border-radius:24px;background:rgba(20,28,80,.28);touch-action:none}
 #mz{display:block;width:100%;height:auto}
-.mz-letters{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
-.mz-letters span{width:54px;height:54px;border-radius:14px;border:3px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:28px;font-weight:700}
+.mz-letters{display:flex;justify-content:center;gap:7px;direction:rtl;margin:14px 0 4px}
+.mz-letters span{width:46px;height:50px;border-radius:14px;border:3px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:28px;font-weight:700}
 .mz-letters span.on{border:3px solid var(--y);background:var(--y);color:var(--navy);animation:tpop .3s ease-out}
 @keyframes tpop{from{transform:scale(.6)}}
 .pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px;justify-content:center;margin:16px auto 0;direction:ltr;user-select:none;-webkit-user-select:none}
@@ -224,6 +224,27 @@ header img.land{animation:land .6s ease-out}
 .mz-shake{animation:shk .35s ease-in-out}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media(max-width:400px){.pad{grid-template-columns:repeat(3,66px);grid-template-rows:repeat(2,66px)}}
+
+.vid{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytlink{display:inline-block;margin:10px 0 4px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.bravo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(20,28,80,.82);backdrop-filter:blur(4px);animation:bvf .3s ease-out;overflow:hidden;text-align:center;padding:20px}
+.bravo.out{animation:bvo .35s ease-in forwards}
+@keyframes bvf{from{opacity:0}}@keyframes bvo{to{opacity:0}}
+.bv-in{position:relative;z-index:2}
+.bv-star{font-size:90px;line-height:1;color:var(--y);animation:bvstar 1s cubic-bezier(.2,1.6,.4,1) both,bvspin 6s linear 1s infinite;filter:drop-shadow(0 0 22px rgba(255,207,99,.8))}
+@keyframes bvstar{from{transform:scale(0) rotate(-180deg)}}@keyframes bvspin{to{transform:rotate(360deg)}}
+.bv-t{margin:6px 0 4px;font-size:clamp(64px,18vw,120px);font-weight:700;color:var(--y);text-shadow:0 6px 0 rgba(0,0,0,.25);animation:bvpop .8s cubic-bezier(.2,1.8,.4,1) .3s both}
+@keyframes bvpop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.bv-s{margin:0 0 14px;font-size:19px;font-weight:600;animation:bvup .5s ease-out .8s both}
+@keyframes bvup{from{opacity:0;transform:translateY(14px)}}
+.bv-w{display:flex;justify-content:center;gap:8px;direction:rtl;margin-bottom:22px}
+.bv-w span{width:52px;height:60px;display:grid;place-items:center;border-radius:14px;background:#fff;color:var(--navy);font-size:34px;font-weight:700;animation:bvflip .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes bvflip{from{opacity:0;transform:rotateY(90deg) scale(.6)}}
+.bv-go{animation:bvup .5s ease-out both}
+.conf i{position:absolute;top:-20px;left:var(--x);width:10px;height:16px;border-radius:3px;background:var(--c);transform:rotate(var(--r));animation:cf var(--t) linear var(--d) infinite;z-index:1}
+@keyframes cf{to{transform:translateY(110vh) rotate(calc(var(--r) + 720deg))}}
+@media(prefers-reduced-motion:reduce){.bravo *{animation-duration:.01s!important;animation-iteration-count:1!important}.conf{display:none}}
 </style>
 </head>
 <body>
@@ -267,7 +288,7 @@ header img.land{animation:land .6s ease-out}
     </svg>
     <div class="uburst" aria-hidden="true"><i style="--x:-150px;--y:-90px"></i><i style="--x:150px;--y:-100px"></i><i style="--x:-110px;--y:-170px"></i><i style="--x:120px;--y:-180px"></i><i style="--x:0px;--y:-210px"></i><i style="--x:-190px;--y:10px"></i><i style="--x:190px;--y:0px"></i><i style="--x:-140px;--y:110px"></i><i style="--x:140px;--y:120px"></i><i style="--x:-40px;--y:170px"></i><i style="--x:60px;--y:160px"></i><i style="--x:-70px;--y:-230px"></i></div>
   </div>
-  <div class="umsg"><small>تم فتح اللغز 🔓</small><h2 id="unlT">أهلاً بك في لغز الأسبوع الرابع!</h2><p>متاهة الرواد: اجمع حروف الطريق</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
+  <div class="umsg"><small>تم فتح اللغز 🔓</small><h2 id="unlT">أهلاً بك في لغز الأسبوع الرابع!</h2><p>متاهة الرواد: اجمع حروف الكلمة المخفية</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
 </div>
 <main class="panel" id="panel" aria-live="polite"></main>
 
@@ -497,11 +518,12 @@ panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')num
 
 
 /* ---------- متاهة الرواد ---------- */
-const MZ={"n": 15, "w": ["2aaaeaaaac6ec6c", "6aaa9446c3d5395", "3c46e93d3a916a9", "693d56c16c2a92c", "3ae9793c17aeaa9", "6a96bec56bc56ac", "12a92913d2d5569", "6aac6c46b813d3c", "56ab95392c6c169", "53ac696ac79547c", "52c53a94396d795", "3c792e854693d2d", "693aa969552c129", "786eaa96d3afaa8", "3a93aa813aabaa8"], "L": [[1, 0, "ت"], [6, 7, "و"], [8, 13, "ك"], [9, 4, "ل"]], "D": [[1, 6, "ص"], [11, 13, "ب"], [7, 10, "ر"], [3, 13, "ف"], [6, 0, "ن"], [2, 11, "ق"], [4, 8, "م"], [8, 8, "ح"], [12, 10, "ي"]], "s": [0, 14], "g": [14, 0]};
+const MZ={"n": 15, "w": ["2aaaeaaaac6ec6c", "6aaa9446c3d5395", "3c46e93d3a916a9", "693d56c16c2a92c", "3ae9793c17aeaa9", "6a96bec56bc56ac", "12a92913d2d5569", "6aac6c46b813d3c", "56ab95392c6c169", "53ac696ac79547c", "52c53a94396d795", "3c792e854693d2d", "693aa969552c129", "786eaa96d3afaa8", "3a93aa813aabaa8"], "L": [[0, 4, "ا"], [3, 3, "ل"], [5, 9, "ص"], [7, 13, "ل"], [9, 9, "ا"], [8, 4, "ة"]], "D": [], "s": [0, 14], "g": [14, 0]};
+const MZWORD='الصلاة',MZN=MZ.L.length,VID='';
 const MC=40,MN=MZ.n,MO={N:[-1,0,1],E:[0,1,2],S:[1,0,4],W:[0,-1,8]};
 const mzOpen=(r,c,d)=>(parseInt(MZ.w[r][c],16)&MO[d][2])>0;
-let mz={r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,trap:null,msg:null,solved:false};
-const MZOPT=['فَهُوَ حَسْبُهُ','فَلَهُ أَجْرُهُ','يَجْعَل لَّهُ مَخْرَجًا','فَإِنَّ اللَّهَ غَفُورٌ'];
+const mzNew=()=>({r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,msg:null,watched:false});
+let mz=mzNew();
 function mzSvg(){
   const W=MN*MC;let s='';
   for(let r=0;r<MN;r++)for(let c=0;c<MN;c++){
@@ -512,44 +534,53 @@ function mzSvg(){
     if(r===MN-1&&!(r===MZ.g[0]&&c===MZ.g[1]))s+=`<line x1="${x}" y1="${y+MC}" x2="${x+MC}" y2="${y+MC}"/>`;
     if(c===MN-1)s+=`<line x1="${x+MC}" y1="${y}" x2="${x+MC}" y2="${y+MC}"/>`;
   }
-  const L=(arr,isD)=>arr.map(([r,c,ch])=>{
-    const got=!isD&&mz.got.some(g=>g[0]===r&&g[1]===c),tr=isD&&mz.trap&&mz.trap[0]===r&&mz.trap[1]===c;
-    const fill=got?'#66B598':tr?'#E5484D':'#FFCF63',tc=got||tr?'#fff':'#1F2A66';
-    return `<circle cx="${c*MC+MC/2}" cy="${r*MC+MC/2}" r="15" fill="${fill}"/><text x="${c*MC+MC/2}" y="${r*MC+MC/2+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${tc}" font-family="IBM Plex Sans Arabic,sans-serif">${ch}</text>`}).join('');
+  const L=MZ.L.map(([r,c,ch])=>{const got=mz.got.some(g=>g[0]===r&&g[1]===c);
+    return `<circle cx="${c*MC+MC/2}" cy="${r*MC+MC/2}" r="15" fill="${got?'#66B598':'#FFCF63'}"/><text x="${c*MC+MC/2}" y="${r*MC+MC/2+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${got?'#fff':'#1F2A66'}" font-family="IBM Plex Sans Arabic,sans-serif">${ch}</text>`}).join('');
   const px=mz.c*MC+MC/2,py=mz.r*MC+MC/2;
   return `<svg id="mz" viewBox="-6 -30 ${W+12} ${W+60}" role="img" aria-label="المتاهة">
   <text x="${MZ.s[1]*MC+MC/2}" y="-10" text-anchor="middle" font-size="15" font-weight="700" fill="#66B598" font-family="IBM Plex Sans Arabic,sans-serif">البداية ▼</text>
   <text x="${MZ.g[1]*MC+MC/2}" y="${W+24}" text-anchor="middle" font-size="15" font-weight="700" fill="#FFCF63" font-family="IBM Plex Sans Arabic,sans-serif">▼ النهاية</text>
-  ${s.replace(/<line /g,'<line stroke="#fff" stroke-width="5" stroke-linecap="round" ')}${L(MZ.L,false)}${L(MZ.D,true)}
+  ${s.replace(/<line /g,'<line stroke="#fff" stroke-width="5" stroke-linecap="round" ')}${L}
   <circle cx="${px}" cy="${py}" r="13" fill="#fff" stroke="#66B598" stroke-width="6"/></svg>`;
 }
+const mzBoxes=()=>`<div class="mz-letters" aria-label="الحروف التي جمعتها">${MZ.L.map((_,i)=>`<span class="${mz.got[i]?'on':''}">${mz.got[i]?mz.got[i][2]:''}</span>`).join('')}</div>`;
 function maze(){
   panel.innerHTML=`<h2 class="ptitle">متاهة الرواد</h2>
-  <p class="lead">حرّك <b>الدائرة</b> من البداية حتى النهاية بالأسهم 👇 أو بأسهم الكيبورد. الحروف على <b>الطريق الصحيح</b> تكوّن كلمة عظيمة… وانتبه: بعض الحروف <b>فخّ</b> في طرق مسدودة!</p>
-  <div class="mz-letters" aria-label="الحروف التي جمعتها">${[0,1,2,3].map(i=>`<span class="${mz.got[i]?'on':''}">${mz.got[i]?mz.got[i][2]:''}</span>`).join('')}</div>
+  <p class="lead">حرّك <b>الدائرة</b> من البداية حتى النهاية بالأسهم 👇 أو بأسهم الكيبورد، واجمع <b>الحروف</b> في طريقك… تكوّن كلمة مخفية!</p>
+  ${mzBoxes()}
   <div class="mz-wrap" id="mzw">${mzSvg()}</div>
   <div class="pad" aria-label="أسهم الحركة"><button class="u" data-mv="N" aria-label="فوق">▲</button><button class="l" data-mv="W" aria-label="يسار">◀</button><button class="d" data-mv="S" aria-label="تحت">▼</button><button class="r" data-mv="E" aria-label="يمين">▶</button></div>
-  <div class="mz-info"><span>الخطوات: <b id="mzs">${AR(mz.steps)}</b></span><span>الحروف: <b id="mzg">${AR(mz.got.length)}</b> / ٤</span><button class="btn" id="mzreset" style="min-height:36px;padding:0 14px;font-size:15px">ابدأ من جديد</button></div>
+  <div class="mz-info"><span>الخطوات: <b id="mzs">${AR(mz.steps)}</b></span><span>الحروف: <b id="mzg">${AR(mz.got.length)}</b> / ${AR(MZN)}</span><button class="btn" id="mzreset" style="min-height:36px;padding:0 14px;font-size:15px">ابدأ من جديد</button></div>
   <div class="msg ${mz.msg?'show '+mz.msg[0]:''}" id="mzmsg">${mz.msg?mz.msg[1]:''}</div>
   <div class="win${mz.done?' show':''}" id="mzwin">
-    <p style="margin:0;font-weight:600">وصلت! الكلمة هي</p><p class="big">توكّل</p>
-    <p style="margin:10px 0 0;font-weight:700;font-size:19px">أكمل الآية: ﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ …﴾</p>
-    <div class="q2">${MZOPT.map(o=>`<button class="opt${mz.solved&&o===MZOPT[0]?' ok':''}" data-q="mz" data-o="${o}" ${mz.solved?'disabled':''}>${o}</button>`).join('')}</div>
-    <p class="ayah${mz.solved?' show':''}">﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ﴾ [الطلاق: ٣]<br><span style="color:var(--y);font-size:16px">يعني: الله يكفيه كل ما أهمّه — بطل! حللت المتاهة</span></p>
-    <div id="shareM" ${mz.solved?'':'hidden'}>${shareBox('today')}</div>
+    <p style="margin:0;font-weight:600">أحسنت! الكلمة المخفية هي</p><p class="big">${MZWORD}</p>
+    ${VID?`<p style="margin:14px 0 10px;font-weight:700;font-size:19px">🎬 الخطوة الأخيرة: شاهد هذا الفيديو</p>
+    <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${VID}?rel=0" title="فيديو اللغز" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+    <a class="ytlink" href="https://www.youtube.com/watch?v=${VID}" target="_blank" rel="noopener">▶ افتح الفيديو في يوتيوب</a>
+    <div class="tools" style="justify-content:center"><button class="btn main" id="mzwatched" ${mz.watched?'disabled':''}>${mz.watched?'✓ أتممت مشاهدة الفيديو':'أتممت مشاهدة الفيديو'}</button></div>`:`<div class="tools" style="justify-content:center"><button class="btn main" id="mzwatched" ${mz.watched?'disabled':''}>${mz.watched?'✓ تم':'جهّز صورة إنجازك'}</button></div>`}
+    <p class="ayah${mz.watched?' show':''}"><span style="color:var(--y)">بطل! أنهيت المتاهة وشاهدت الفيديو 🌟</span></p>
+    <div id="shareM" ${mz.watched?'':'hidden'}>${shareBox('today')}</div>
   </div>`;
 }
 function mzSay(c,t){mz.msg=c?[c,t]:null;const m=document.getElementById('mzmsg');if(m){m.className='msg'+(c?' show '+c:'');m.textContent=t||''}}
+function mzCelebrate(){
+  const o=document.createElement('div');o.className='bravo';o.setAttribute('role','dialog');
+  const conf=Array.from({length:36},(_,i)=>`<i style="--x:${(Math.random()*100).toFixed(1)}vw;--d:${(Math.random()*1.2).toFixed(2)}s;--t:${(2.2+Math.random()*1.6).toFixed(2)}s;--c:${['#FFCF63','#66B598','#EA5529','#fff'][i%4]};--r:${Math.floor(Math.random()*360)}deg"></i>`).join('');
+  o.innerHTML=`<div class="conf">${conf}</div><div class="bv-in"><div class="bv-star">★</div><h2 class="bv-t">أحسنت!</h2><p class="bv-s">وصلت إلى النهاية… والكلمة المخفية هي</p>
+  <div class="bv-w">${[...MZWORD].map((ch,i)=>`<span style="animation-delay:${1.1+i*.22}s">${ch}</span>`).join('')}</div>
+  <button class="btn main bv-go" style="animation-delay:${1.4+MZWORD.length*.22}s">تابع ⬅</button></div>`;
+  document.body.appendChild(o);
+  const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),350);const w=document.getElementById('mzwin');if(w)w.scrollIntoView({behavior:'smooth',block:'start'})};
+  o.querySelector('.bv-go').onclick=close;
+}
 function mzMove(d){
-  if(mz.done||!CUR||CUR.id!=='today')return;
+  if(mz.done||!CUR||CUR.id!=='today'||document.querySelector('.bravo'))return;
   const w=document.getElementById('mzw');
   if(!mzOpen(mz.r,mz.c,d)||(d==='N'&&mz.r===0)||(d==='S'&&mz.r===MN-1)){if(w){w.classList.remove('mz-shake');void w.offsetWidth;w.classList.add('mz-shake')}return}
-  mz.r+=MO[d][0];mz.c+=MO[d][1];mz.steps++;mz.seen.add(mz.r+','+mz.c);mz.trap=null;
-  const hit=MZ.L.find(([r,c])=>r===mz.r&&c===mz.c),trap=MZ.D.find(([r,c])=>r===mz.r&&c===mz.c);
-  if(hit&&!mz.got.some(g=>g[0]===hit[0]&&g[1]===hit[1])){mz.got.push(hit);mzSay('hint','أحسنت! وجدت حرف «'+hit[2]+'» — أنت على الطريق الصحيح 👍')}
-  else if(trap){mz.trap=trap;mzSay('warn','فخّ! حرف «'+trap[2]+'» في طريق مسدود… ارجع وجرّب طريقاً آخر.')}
-  else if(mz.msg&&mz.msg[0]==='warn')mzSay(null,'');
-  if(mz.r===MZ.g[0]&&mz.c===MZ.g[1]){mz.done=true;mzSay(null,'');maze();document.getElementById('mzwin').scrollIntoView({behavior:'smooth',block:'center'});return}
+  mz.r+=MO[d][0];mz.c+=MO[d][1];mz.steps++;mz.seen.add(mz.r+','+mz.c);
+  const hit=MZ.L.find(([r,c])=>r===mz.r&&c===mz.c);
+  if(hit&&!mz.got.some(g=>g[0]===hit[0]&&g[1]===hit[1])){mz.got.push(hit);mzSay('hint','أحسنت! وجدت حرف «'+hit[2]+'» 👍')}
+  if(mz.r===MZ.g[0]&&mz.c===MZ.g[1]){mz.done=true;MZ.L.forEach(l=>{if(!mz.got.includes(l))mz.got.push(l)});mz.got.sort((a,b)=>MZ.L.indexOf(a)-MZ.L.indexOf(b));mzSay(null,'');maze();mzCelebrate();track({t:'maze_end',p:'متاهة الرواد'});return}
   document.getElementById('mzw').innerHTML=mzSvg();
   document.getElementById('mzs').textContent=AR(mz.steps);document.getElementById('mzg').textContent=AR(mz.got.length);
   document.querySelectorAll('.mz-letters span').forEach((s,i)=>{const g=mz.got[i];if(g&&!s.classList.contains('on')){s.classList.add('on');s.textContent=g[2]}});
@@ -562,12 +593,12 @@ let mzT=null;
 panel.addEventListener('touchstart',e=>{if(e.target.closest('#mzw'))mzT=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
 panel.addEventListener('touchend',e=>{if(!mzT)return;const t=e.changedTouches[0],dx=t.clientX-mzT[0],dy=t.clientY-mzT[1];mzT=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;mzMove(Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N'))});
 panel.addEventListener('click',e=>{
-  if(e.target.closest('#mzreset')){mz={r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,trap:null,msg:null,solved:false};maze();return}
-  const o=e.target.closest('.opt[data-q="mz"]');if(!o||mz.solved)return;
-  const right=o.dataset.o===MZOPT[0];o.classList.add(right?'ok':'bad');if(!right)return;
-  mz.solved=true;document.querySelectorAll('.opt[data-q="mz"]').forEach(x=>x.disabled=true);
-  document.querySelector('#mzwin .ayah').classList.add('show');document.getElementById('shareM').hidden=false;
-  setTimeout(()=>finish('today'),1200);
+  if(e.target.closest('#mzreset')){mz=mzNew();maze();return}
+  if(e.target.closest('#mzwatched')&&!mz.watched){
+    mz.watched=true;const b=document.getElementById('mzwatched');b.disabled=true;b.textContent='✓ أتممت مشاهدة الفيديو';
+    document.querySelector('#mzwin .ayah').classList.add('show');document.getElementById('shareM').hidden=false;
+    setTimeout(()=>finish('today'),900);
+  }
 });
 let numsMode='sol';
 function numsDone(){
@@ -582,7 +613,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('.seg button[data-nm
 
 /* ---------- share image ---------- */
 const CARDS={
-  today:{title:'متاهة الرواد',lines:['توكّل'],sub:'﴿وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ﴾ [الطلاق: ٣]'},
+  today:{title:'متاهة الرواد',lines:['الصلاة'],sub:'أنهى المتاهة وشاهد الفيديو'},
   nums:{title:'لغز الأرقام',lines:['سورة يس'],sub:'(٨ + ٤) × ٣ = ٣٦  •  سورة مكية آياتها ٨٣'},
   sira:{title:'رحلةٌ في السيرة',beads:'خاتمالنبيين',lines:['خاتم النبيين'],sub:'﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]'},
   anbiya:{title:'أسماء الأنبياء',lines:['يونس • موسى • صالح • يوسف','داود • شعيب • عيسى'],sub:'عليهم الصلاة والسلام'}
