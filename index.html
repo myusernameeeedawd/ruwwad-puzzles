@@ -519,7 +519,7 @@ panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='neq')num
 
 /* ---------- متاهة الرواد ---------- */
 const MZ={"n": 15, "w": ["2aaaeaaaac6ec6c", "6aaa9446c3d5395", "3c46e93d3a916a9", "693d56c16c2a92c", "3ae9793c17aeaa9", "6a96bec56bc56ac", "12a92913d2d5569", "6aac6c46b813d3c", "56ab95392c6c169", "53ac696ac79547c", "52c53a94396d795", "3c792e854693d2d", "693aa969552c129", "786eaa96d3afaa8", "3a93aa813aabaa8"], "L": [[0, 4, "ا"], [3, 3, "ل"], [5, 9, "ص"], [7, 13, "ل"], [9, 9, "ا"], [8, 4, "ة"]], "D": [], "s": [0, 14], "g": [14, 0]};
-const MZWORD='الصلاة',MZN=MZ.L.length,VID='';
+const MZWORD='الصلاة',MZN=MZ.L.length,VID='Bk8Wwhai_ng';
 const MC=40,MN=MZ.n,MO={N:[-1,0,1],E:[0,1,2],S:[1,0,4],W:[0,-1,8]};
 const mzOpen=(r,c,d)=>(parseInt(MZ.w[r][c],16)&MO[d][2])>0;
 const mzNew=()=>({r:MZ.s[0],c:MZ.s[1],got:[],steps:0,seen:new Set([MZ.s.join(',')]),done:false,msg:null,watched:false});
