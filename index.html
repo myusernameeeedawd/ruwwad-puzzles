@@ -285,9 +285,23 @@ html[data-theme=dark] .tab{background:#182050}
 html[data-theme=dark] .tab[aria-current=true]{background:#1F2966}
 html[data-theme=dark] .panel{background:#161D48;border:2px solid #26307A}
 html[data-theme=dark] .thm-opts{background:#182050}
+
+/* ---------- خلفية متحركة: أمواج + شهب ---------- */
+.bgfx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.wrap{position:relative;z-index:1}
+.bgfx .wv{position:absolute;left:-40%;width:180%;height:22vh;min-height:140px;animation:bgwave var(--d) ease-in-out infinite alternate}
+@keyframes bgwave{to{transform:translateX(18%)}}
+.bgfx .mt{position:absolute;top:var(--y);left:110%;width:clamp(80px,12vw,150px);height:3px;border-radius:3px;background:linear-gradient(90deg,#FFCF63,rgba(255,207,99,0));transform:rotate(-20deg);animation:bgshoot var(--d) ease-in infinite;animation-delay:var(--dl)}
+@keyframes bgshoot{0%{left:110%;opacity:0}4%{opacity:1}30%{left:-30%;top:calc(var(--y) + 32vh);opacity:0}100%{left:-30%;opacity:0}}
+.bgfx .w1 path{stroke:#FFCF63;opacity:.28}.bgfx .w2 path{stroke:#4A5AA8;opacity:.08}.bgfx .w3 path{stroke:#66B598;opacity:.2}
+html[data-theme=blue] .bgfx .w1 path,html[data-theme=dark] .bgfx .w1 path{opacity:.12}
+html[data-theme=blue] .bgfx .w2 path,html[data-theme=dark] .bgfx .w2 path{stroke:#fff;opacity:.05}
+html[data-theme=blue] .bgfx .w3 path,html[data-theme=dark] .bgfx .w3 path{opacity:.1}
+@media (prefers-reduced-motion:reduce){.bgfx .wv,.bgfx .mt{animation:none}.bgfx .mt{display:none}}
 </style>
 </head>
 <body>
+<div class="bgfx" aria-hidden="true"><svg class="wv w1" style="top:6vh;--d:7s" viewBox="0 0 500 160" preserveAspectRatio="none"><path d="M0 80 C 80 20 170 140 250 80 C 330 20 420 140 500 80" fill="none" stroke-width="30" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><svg class="wv w2" style="top:42vh;--d:9s" viewBox="0 0 500 160" preserveAspectRatio="none"><path d="M0 80 C 80 140 170 20 250 80 C 330 140 420 20 500 80" fill="none" stroke-width="26" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><svg class="wv w3" style="top:74vh;--d:8s" viewBox="0 0 500 160" preserveAspectRatio="none"><path d="M0 80 C 80 20 170 140 250 80 C 330 20 420 140 500 80" fill="none" stroke-width="28" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><i class="mt" style="--y:2vh;--d:6s;--dl:-0s"></i><i class="mt" style="--y:18vh;--d:7.5s;--dl:-2.5s"></i><i class="mt" style="--y:35vh;--d:6.5s;--dl:-4.8s"></i><i class="mt" style="--y:8vh;--d:8s;--dl:-6s"></i><i class="mt" style="--y:50vh;--d:7s;--dl:-1.4s"></i></div>
 <div class="wrap">
 <header>
   <div class="brand">
