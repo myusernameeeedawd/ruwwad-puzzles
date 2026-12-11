@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطط مسجد حمزة</title>
+<meta name="robots" content="noindex"><meta name="x-claude-search" content="مخطط أزرق (بلو برنت) تفاعلي لمسجد وساحته بطوابقه الثلاثة، يوضح المداخل والدرج والمواضئ والتوسعة وأماكن مجموعات الملتقى. يمكن تكبير الأبعاد وتصغيرها بالأمتار، والتنقل بين الطوابق، والتقريب والسحب.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+/* VOICE: a working architect's blueprint, calm and exact.
+IDEA: a cyanotype drawing sheet with a title block and a dimension schedule.
+PICTURE: the plan itself, full width, white lines on blueprint blue, groups as tinted zones.
+COLOUR+TYPE: blueprint #0d3b78, line white/cyan, group tints from the Ruwwad palette; IBM Plex Sans Arabic.
+LAYOUT: sheet on the right, dimension panel on the left; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eef6,#071a33);--ink:light-dark(#0f2347,#e6eefc);--bp:#0d3b78;--bp2:#0a2f60;--ln:#eaf4ff;--cy:#8fd3ff;--panel:light-dark(#ffffff,#0c2448);--mut:light-dark(#5a6b8a,#9fb3d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px;padding:20px max(3vw,14px) 12px}
+.top h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.1}
+.top p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--bp);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--bp);color:#fff}
+.side{display:none!important}.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 max(3vw,14px) 28px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.sheet{position:relative;border-radius:16px;overflow:hidden;background:var(--bp);border:6px solid var(--bp2);box-shadow:0 10px 30px rgba(10,30,70,.25);height:min(80vh,900px);min-height:440px;touch-action:none;cursor:grab}
+.sheet:active{cursor:grabbing}
+.sheet svg{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid #ffffff55;background:#0a2f60cc;color:#fff;font-size:22px;cursor:pointer}
+.tb{position:absolute;right:10px;bottom:10px;z-index:2;background:#0a2f60e6;border:1px solid #ffffff66;color:#eaf4ff;border-radius:8px;padding:6px 12px;font-size:13px;line-height:1.5;max-width:260px}
+.tb b{font-size:15px}
+</style>
+<header class="top">
+<div><h1>مخطط مسجد حمزة رضي الله عنه</h1><p>توزيع مجموعات ملتقى «يوم الصلاة» — اختر الطابق، وقرّب أو اسحب المخطط للتنقل.</p></div>
+<nav class="tabs" id="tabs" aria-label="الطوابق">
+<button data-f="b">الطابق السفلي</button><button data-f="g" aria-pressed="true">الطابق الأرضي (٠)</button><button data-f="u">الطابق الأول</button><button data-f="all">الكل</button>
+</nav>
+</header>
+<div class="wrap">
+<div class="sheet" id="sheet">
+<div class="zoom"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button><button id="zfit" aria-label="ملاءمة" style="font-size:15px">⤢</button></div>
+<svg id="svg" aria-label="مخطط المسجد"></svg>
+<div class="tb" id="tb"></div>
+</div>
+<style>
+.side{background:var(--panel);border-radius:16px;padding:16px;border:1px solid light-dark(#d5deec,#1c3a66);align-self:start}
+.side h2{margin:0 0 4px;font-size:19px}
+.side .hint{margin:0 0 12px;color:var(--mut);font-size:13px}
+.grp{border-top:1px solid light-dark(#e3e9f3,#1c3a66);padding:10px 0 6px}
+.grp h3{margin:0 0 6px;font-size:15px;color:light-dark(#0d3b78,#8fd3ff)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;align-items:center;gap:8px;margin:4px 0}
+.row label{font-size:14px;color:var(--mut)}
+.row input[type=range]{width:100%;accent-color:#0d3b78}
+.row input[type=number]{width:64px;height:36px;border-radius:8px;border:1px solid light-dark(#c9d4e6,#2a4a7a);background:transparent;color:var(--ink);text-align:center;font-size:16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #0d3b78;background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.acts button.p{background:#0d3b78;color:#fff}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:16px;height:16px;border-radius:4px;flex:none}
+#msg{min-height:20px;font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+<aside class="side">
+<h2>الأبعاد (بالمتر)</h2>
+<p class="hint">اضغط على أي جزء في المخطط، وتطلع لك أزرار + و− على أضلاعه وزواياه. أو حرّك الأشرطة هنا. تنحفظ في متصفحك.</p>
+<div id="dims"></div>
+<div class="grp"><h3>أماكن المجموعات</h3>
+<div class="acts" style="margin-top:4px"><button id="swU">بدّل ١ و٢</button><button id="swB">بدّل ٣ و٤</button><button id="swE">بدّل ٥ و٦</button></div>
+<div class="legend" id="legend"></div>
+</div>
+<div class="acts"><button class="p" id="copy">انسخ الأبعاد</button><button id="reset">ارجع للأبعاد الأولى</button></div>
+<div id="msg" role="status"></div>
+</aside>
+</div>
+<script>
+{
+const DEF={cs:16,cb:12,cd:28,mw:26,md:26,ew:26,ed:22,gw:5,sw:6,sd:5,bw:14,bd:10,lw:26,ld:26};
+const F=[
+['الساحة المحيطة',[['cd','من الأمام',4,40],['cs','من الجانبين',2,30],['cb','من الخلف',0,30]]],
+['المسجد الأساسي',[['mw','العرض',10,70],['md','العمق',10,70]]],
+['التوسعة',[['ew','العرض',8,70],['ed','العمق',6,70]]],
+['الطابق الأول (الرواق)',[['gw','عمق الرواق',2,15]]],
+['الطابق السفلي',[['lw','العرض',8,70],['ld','العمق',8,70]]],
+['المواضئ الصغيرة',[['sw','العرض',2,20],['sd','العمق',2,20]]],
+['المواضئ والحمامات الكبيرة (تحت)',[['bw','العرض',4,40],['bd','العمق',4,30]]]];
+const GC=['#FFCF63','#66B598','#EA5529','#B79CFF','#5FD0E0','#FF8FB1'];
+let D={...DEF},S={u:false,b:false,e:false},floor='g';
+const save=()=>{};
+const $=id=>document.getElementById(id),svg=$('svg'),sheet=$('sheet');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('dims').innerHTML=F.map(([t,rs])=>`<div class="grp"><h3>${t}</h3>${rs.map(([k,l,a,b])=>`<div class="row"><label for="r_${k}">${l}</label><input type="range" id="r_${k}" data-k="${k}" min="${a}" max="${b}" step="0.5"><input type="number" id="n_${k}" data-k="${k}" min="${a}" max="${b}" step="0.5" aria-label="${t} ${l}"></div>`).join('')}</div>`).join('');
+const syncInputs=()=>{for(const k in D){const r=$('r_'+k),n=$('n_'+k);if(r)r.value=D[k];if(n)n.value=D[k]}};
+$('dims').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(!isFinite(v)||v<=0)return;D[k]=v;syncInputs();save();draw()});
+$('legend').innerHTML=GC.map((c,i)=>`<span><i style="background:${c}"></i>مجموعة ${i+1}</span>`).join('');
+// geometry (metres). y grows southwards; you enter from the south walking north. Qibla (west) is on the left.
+function geo(){
+const g={};const W=Math.max(D.mw,D.ew);
+g.E={x:0,y:0,w:D.ew,h:D.ed};g.M={x:0,y:D.ed,w:D.mw,h:D.md};
+g.C={x:-D.cs,y:-D.cb,w:W+2*D.cs,h:D.ed+D.md+D.cb+D.cd};const fy=D.ed+D.md;
+g.SW={x:g.C.x+1.5,y:fy+Math.max(1,D.cd-D.sd-2),w:D.sw,h:D.sd};
+g.ST={x:g.SW.x,y:Math.max(fy+.5,g.SW.y-5.5),w:3,h:5};// stairs down to big ablutions
+g.BW={x:g.SW.x+g.SW.w+2,y:fy+Math.max(.5,D.cd-D.bd-1),w:D.bw,h:D.bd};
+g.IS={x:D.mw-6,y:D.ed+D.md-7,w:5,h:6};g.IS2={x:D.mw-6,y:D.ed+1,w:5,h:6};// stairs up/down inside, right of main gate
+g.L={x:D.mw/2-D.lw/2,y:D.ed+D.md/2-D.ld/2,w:D.lw,h:D.ld};
+g.minX=g.C.x-6;g.maxX=g.C.x+g.C.w+6;g.minY=g.C.y-6;g.maxY=g.C.y+g.C.h+6;
+return g}
+let view={k:1,x:0,y:0};const PAD=24;
+function fit(){const g=geo(),r=sheet.getBoundingClientRect(),cols=floor==='all'?3:1;
+const ww=(g.maxX-g.minX)*cols+(cols-1)*8,hh=g.maxY-g.minY;
+view.k=Math.min((r.width-PAD*2)/ww,(r.height-PAD*2-30)/hh);view.x=(r.width-ww*view.k)/2;view.y=(r.height-hh*view.k)/2+10;draw()}
+function rect(o,cls,extra=''){return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" class="${cls}" ${extra}/>`}
+function lab(x,y,t,s=1.4,w=600,c='#eaf4ff'){return `<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" fill="${c}" text-anchor="middle" dominant-baseline="middle">${esc(t)}</text>`}
+function dimH(x1,x2,y,t){return `<g class="dm"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line x1="${x1}" y1="${y-.6}" x2="${x1}" y2="${y+.6}"/><line x1="${x2}" y1="${y-.6}" x2="${x2}" y2="${y+.6}"/>${lab((x1+x2)/2,y-.9,t+' م',1.1,600,'#8fd3ff')}</g>`}
+function dimV(x,y1,y2,t){return `<g class="dm"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line x1="${x-.6}" y1="${y1}" x2="${x+.6}" y2="${y1}"/><line x1="${x-.6}" y1="${y2}" x2="${x+.6}" y2="${y2}"/><text x="${x-1}" y="${(y1+y2)/2}" font-size="1.1" font-weight="600" fill="#8fd3ff" text-anchor="middle" transform="rotate(-90 ${x-1} ${(y1+y2)/2})">${esc(t+' م')}</text></g>`}
+function stairs(o,dir){let s=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" class="st"/>`;for(let i=1;i<6;i++){const yy=o.y+o.h*i/6;s+=`<line x1="${o.x}" y1="${yy}" x2="${o.x+o.w}" y2="${yy}" class="thin"/>`}return s+lab(o.x+o.w/2,o.y+o.h/2,dir,.9,700)}
+function door(x,y,len,side){// gap on a wall + swing arc. side: 's','n','e','w'
+const h=side==='s'||side==='n';const c='#071a33';
+let s=h?`<line x1="${x-len/2}" y1="${y}" x2="${x+len/2}" y2="${y}" stroke="${c}" stroke-width=".7"/>`:`<line x1="${x}" y1="${y-len/2}" x2="${x}" y2="${y+len/2}" stroke="${c}" stroke-width=".7"/>`;
+const r=len/2;if(side==='s')s+=`<path d="M${x-r} ${y} A${r} ${r} 0 0 1 ${x} ${y-r}" class="thin"/><path d="M${x+r} ${y} A${r} ${r} 0 0 0 ${x} ${y-r}" class="thin"/>`;
+if(side==='e')s+=`<path d="M${x} ${y-r} A${r} ${r} 0 0 0 ${x-r} ${y}" class="thin"/><path d="M${x} ${y+r} A${r} ${r} 0 0 1 ${x-r} ${y}" class="thin"/>`;return s}
+function zone(cx,cy,r,i){const c=GC[i-1];return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width=".3" stroke-dasharray=".8 .5"/><circle cx="${cx}" cy="${cy}" r="${Math.min(1.6,r*.45)}" fill="${c}"/>${lab(cx,cy+.1,'٠١٢٣٤٥٦٧٨٩'[i],Math.min(1.9,r*.55),800,'#0f2347')}${lab(cx,cy+r+1.1,'مجموعة '+'٠١٢٣٤٥٦٧٨٩'[i],1,700,c)}`}
+const ZR=(w,h)=>Math.max(1.8,Math.min(4,Math.min(w,h)/4));
+function ground(g){const {E,M,C}=g;let s='';
+s+=rect(C,'yard')+lab(C.x+C.w/2+6,M.y+M.h+D.cd/2,'الساحة',2,700)+lab(C.x+D.cs/2,M.y+M.h/2,'ساحة',1,600,'#8fd3ff')+lab(C.x+C.w-D.cs/2,M.y+M.h/2,'ساحة',1,600,'#8fd3ff');
+s+=rect(g.SW,'room')+lab(g.SW.x+g.SW.w/2,g.SW.y+g.SW.h/2,'مواضئ صغيرة',.9,700);
+s+=stairs(g.ST,'↓')+lab(g.ST.x+g.ST.w+4.2,g.ST.y+g.ST.h/2,'درج للمواضئ الكبيرة',.85,700,'#8fd3ff');
+s+=`<rect x="${g.BW.x}" y="${g.BW.y}" width="${g.BW.w}" height="${g.BW.h}" class="ghost"/>`+lab(g.BW.x+g.BW.w/2,g.BW.y+g.BW.h/2,'(تحت الأرض) حمامات ومواضئ كبيرة',.8,600,'#8fd3ff');
+s+=rect(M,'hall')+rect(E,'hall');
+s+=`<line x1="${E.x+2}" y1="${E.y+E.h}" x2="${E.x+E.w-2}" y2="${E.y+E.h}" stroke="#0d3b78" stroke-width=".7"/><line x1="${E.x+2}" y1="${E.y+E.h}" x2="${E.x+E.w-2}" y2="${E.y+E.h}" class="thin" stroke-dasharray="1 .8"/>`;
+s+=lab(M.x+M.w/2,M.y+M.h/2,'المسجد الأساسي',2.2,700)+lab(E.x+E.w/2,E.y+2.2,'التوسعة',1.8,700);
+// mihrab on the qibla (west) wall
+const my=M.y+M.h/2,mx=M.x+2.2;s+=`<path d="M${M.x} ${my-1.4} A1.4 1.4 0 0 0 ${M.x} ${my+1.4}" fill="#FFCF63"/>`+`<g transform="translate(${mx} ${my})"><path d="M-1.4 2.2 V-0.2 Q-1.4 -1.7 0 -2.6 Q1.4 -1.7 1.4 -0.2 V2.2 Z" fill="#0a2f60" stroke="#FFCF63" stroke-width=".22"/><path d="M-.85 2.2 V0 Q-.85 -.95 0 -1.6 Q.85 -.95 .85 0 V2.2" fill="#FFCF6333" stroke="#FFCF63" stroke-width=".14"/><path d="M-1.8 2.2 H1.8" stroke="#FFCF63" stroke-width=".25"/><path d="M0 -1.6 V-.6" stroke="#FFCF63" stroke-width=".08"/><circle cx="0" cy="-.4" r=".28" fill="#FFCF63"/></g>`+lab(mx,my+3.2,'المحراب',.9,700,'#FFCF63');
+s+=door(M.x+M.w/2,M.y+M.h,3.4,'s')+lab(M.x+M.w/2,M.y+M.h+1.6,'البوابة الرئيسية',1.1,700,'#FFCF63');
+s+=stairs(g.IS,'درج ↑↓')+lab(g.IS.x+g.IS.w/2,g.IS.y-1,'للأول وللسفلي',.8,600,'#8fd3ff');
+s+=door(M.x+M.w,M.y+M.h/2,2.6,'e')+lab(M.x+M.w+2.8,M.y+M.h/2,'باب ثانوي',1,700,'#FFCF63');s+=stairs(g.IS2,'درج ↑↓');
+s+=`<path d="M${M.x+M.w/2} ${C.y+C.h+3} L${M.x+M.w/2} ${M.y+M.h+3.2}" class="walk"/>`+lab(M.x+M.w/2,C.y+C.h+4.2,'مدخل الساحة',1,700,'#FFCF63');
+s+=dimH(M.x,M.x+M.w,M.y+M.h-1.6,D.mw)+dimV(M.x+1.8,M.y,M.y+M.h,D.md)+dimV(E.x+1.8,E.y,E.y+E.h,D.ed)+dimV(C.x+C.w+1.6,M.y+M.h,C.y+C.h,D.cd)+dimH(C.x,M.x,M.y+M.h/2+5,D.cs);
+{const r=ZR(E.w/2,E.h-4);s+=zone(E.x+r+1.5,E.y+E.h/2+1,r,S.e?6:5)+zone(E.x+E.w-r-1.5,E.y+E.h/2+1,r,S.e?5:6);}
+return s}
+function upper(g){const {M}=g,w=D.gw;let s=`<rect x="${M.x}" y="${M.y}" width="${M.w}" height="${M.h}" class="ghost"/>`+lab(M.x+M.w/2-2,M.y+M.h/2,'فراغ — يطلّ على المصلّى',1.2,600,'#8fd3ff');
+// U-shaped gallery: legs on north & south walls, base on the east wall, open toward the qibla (west)
+const P=`M${M.x} ${M.y} H${M.x+M.w} V${M.y+M.h} H${M.x} V${M.y+M.h-w} H${M.x+M.w-w} V${M.y+w} H${M.x}Z`;
+s+=`<path d="${P}" class="room"/>`;
+const z1=S.u?2:1,z2=S.u?1:2,ur=Math.max(1.2,Math.min(3.5,w/2-.4));
+s+=zone(M.x+ur+1.5,M.y+w/2,ur,z1)+zone(M.x+ur+1.5,M.y+M.h-w/2,ur,z2);
+s+=`<rect x="${M.x+M.w-w+.5}" y="${M.y+w}" width="${w-1}" height="${M.h-2*w}" fill="#ffffff" fill-opacity=".06"/>`;
+s+=lab(M.x+M.w/2,M.y+w/2,'النصف الأيمن (جهة الشمال)',.8,600,'#8fd3ff')+lab(M.x+M.w/2,M.y+M.h-w/2,'النصف الأيسر (جهة الجنوب)',.8,600,'#8fd3ff');
+s+=stairs({x:g.IS.x,y:g.IS.y,w:g.IS.w,h:g.IS.h},'درج')+stairs(g.IS2,'درج');
+s+=dimV(M.x+M.w+1.6,M.y,M.y+w,D.gw);return s}
+function lower(g){const {L}=g;let s=rect(L,'hall')+lab(L.x+L.w/2,L.y+2.2,'الطابق السفلي (مصلّى)',1.6,700);
+{const r=ZR(L.w/2,L.h-4);s+=zone(L.x+r+1.5,L.y+L.h/2+1,r,S.b?4:3)+zone(L.x+L.w-r-1.5,L.y+L.h/2+1,r,S.b?3:4);}
+s+=stairs({x:Math.min(g.IS.x,L.x+L.w-6),y:Math.min(g.IS.y,L.y+L.h-7),w:5,h:6},'درج ↑');
+s+=`<rect x="${g.BW.x}" y="${g.BW.y}" width="${g.BW.w}" height="${g.BW.h}" class="room"/>`+lab(g.BW.x+g.BW.w/2,g.BW.y+g.BW.h/2,'حمامات ومواضئ كبيرة',1,700)+lab(g.BW.x+g.BW.w/2,g.BW.y+g.BW.h/2+1.6,'(تحت الساحة — مدخلها من الساحة)',.75,600,'#8fd3ff');
+s+=dimH(L.x,L.x+L.w,L.y+L.h+1.6,D.lw)+dimV(L.x-1.6,L.y,L.y+L.h,D.ld);return s}
+const RM={
+M:{f:'g',n:'المسجد الأساسي',o:g=>g.M,sd:{n:'md',s:'md',e:'mw',w:'mw'}},
+E:{f:'g',n:'التوسعة',o:g=>g.E,sd:{n:'ed',s:'ed',e:'ew',w:'ew'}},
+C:{f:'g',n:'الساحة',o:g=>g.C,sd:{n:'cb',s:'cd',e:'cs',w:'cs'}},
+SW:{f:'g',n:'المواضئ الصغيرة',o:g=>g.SW,sd:{n:'sd',s:'sd',e:'sw',w:'sw'}},
+BW:{f:'b',n:'الحمامات الكبيرة',o:g=>g.BW,sd:{n:'bd',s:'bd',e:'bw',w:'bw'}},
+L:{f:'b',n:'الطابق السفلي',o:g=>g.L,sd:{n:'ld',s:'ld',e:'lw',w:'lw'}},
+G:{f:'u',n:'رواق الطابق الأول',o:g=>g.M,sd:{n:'gw',s:'gw',e:'gw'}}};
+let sel=null;
+const LIM={};F.forEach(([,rs])=>rs.forEach(([k,,a,b])=>LIM[k]=[a,b]));
+function bump(keys,d){for(const k of new Set(keys)){if(!k)continue;const[a,b]=LIM[k];D[k]=Math.min(b,Math.max(a,+(D[k]+d).toFixed(1)))}syncInputs();save();draw()}
+function hit(f,g){return Object.entries(RM).filter(([k,r])=>r.f===f&&!(k==='G')).sort((a,b)=>{const A=a[1].o(g),B=b[1].o(g);return B.w*B.h-A.w*A.h}).map(([k,r])=>{const o=r.o(g);return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="transparent" data-sel="${k}"/>`}).join('')+(f==='u'?`<rect x="${g.M.x}" y="${g.M.y}" width="${g.M.w}" height="${g.M.h}" fill="transparent" data-sel="G"/>`:'')}
+function handles(g){if(!sel||floor==='all'||RM[sel].f!==floor)return '';const r=RM[sel],o=r.o(g);
+const P=(x,y)=>[view.x+view.k*(x-g.minX),view.y+view.k*(y-g.minY)];
+const [x1,y1]=P(o.x,o.y),[x2,y2]=P(o.x+o.w,o.y+o.h),cx=(x1+x2)/2,cy=(y1+y2)/2;
+const pill=(x,y,keys,tag)=>{const k=keys.filter(Boolean);if(!k.length)return '';const ks=k.join(',');return `<g class="hd" transform="translate(${x} ${y})"><rect x="-38" y="-17" width="76" height="34" rx="17" fill="#FFCF63" stroke="#0a2f60" stroke-width="2"/><line x1="0" y1="-11" x2="0" y2="11" stroke="#0a2f60" stroke-width="1.5"/><g data-act="-1" data-k="${ks}"><rect x="-38" y="-17" width="38" height="34" fill="transparent"/><text x="-19" y="1" font-size="22" font-weight="700" fill="#0a2f60" text-anchor="middle" dominant-baseline="middle">−</text></g><g data-act="1" data-k="${ks}"><rect x="0" y="-17" width="38" height="34" fill="transparent"/><text x="19" y="1" font-size="22" font-weight="700" fill="#0a2f60" text-anchor="middle" dominant-baseline="middle">+</text></g>${tag?`<text x="0" y="-26" font-size="12" font-weight="700" fill="#FFCF63" text-anchor="middle">${tag}</text>`:''}</g>`};
+const sd=r.sd;let h=`<rect x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" fill="none" stroke="#FFCF63" stroke-width="3" stroke-dasharray="8 5"/>`;
+h+=pill(cx,y1,[sd.n],'')+pill(cx,y2,[sd.s],'')+pill(x2,cy,[sd.e],'')+pill(x1,cy,[sd.w],'');
+if(sel!=='G'&&sel!=='C'){h+=pill(x1,y1,[sd.n,sd.w],'')+pill(x2,y1,[sd.n,sd.e],'')+pill(x1,y2,[sd.s,sd.w],'')+pill(x2,y2,[sd.s,sd.e],'')}
+h+=`<g transform="translate(${cx} ${y1-34})"><rect x="-80" y="-14" width="160" height="26" rx="13" fill="#0a2f60" stroke="#FFCF63"/><text x="0" y="0" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle">${esc(r.n)}</text></g>`;
+return h}
+const NAMES={b:'الطابق السفلي',g:'الطابق الأرضي (٠)',u:'الطابق الأول'};
+function panel(f,g,ox){const body=f==='g'?ground(g):f==='u'?upper(g):lower(g);
+return `<g transform="translate(${ox} 0)">${lab((g.minX+g.maxX)/2,g.minY+1.6,NAMES[f],2,700,'#FFCF63')}${body}${hit(f,g)}</g>`}
+function compass(g,ox){const x=ox+g.maxX-3,y=g.minY+3;return `<g><circle cx="${x}" cy="${y}" r="2.2" class="thin"/><path d="M${x} ${y-2} L${x+.7} ${y} L${x} ${y+2} L${x-.7} ${y}Z" fill="#eaf4ff"/>${lab(x,y-3.2,'ش',1,700)}<path d="M${x-2.4} ${y+3.6} h-2.4" stroke="#FFCF63" stroke-width=".3" marker-end="url(#ar)"/>${lab(x-3.6,y+5,'القبلة',.8,700,'#FFCF63')}</g>`}
+function draw(){const g=geo(),fl=floor==='all'?['b','g','u']:[floor],sp=(g.maxX-g.minX)+8;
+let inner='';fl.forEach((f,i)=>{inner+=panel(f,g,i*sp-g.minX)});
+inner+=compass(g,(fl.length-1)*sp-g.minX);
+svg.innerHTML=`<defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#ffffff14" stroke-width="1"/></pattern><pattern id="gr5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#ffffff22" stroke-width="1"/></pattern><marker id="ar" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#FFCF63"/></marker>
+<style>.hall{fill:#ffffff0d;stroke:#eaf4ff;stroke-width:.45}.room{fill:#ffffff1a;stroke:#eaf4ff;stroke-width:.3}.yard{fill:none;stroke:#eaf4ff;stroke-width:.25;stroke-dasharray:1.2 .6}.ghost{fill:none;stroke:#8fd3ff;stroke-width:.2;stroke-dasharray:.6 .5}.st{fill:#8fd3ff22;stroke:#8fd3ff;stroke-width:.25}.thin{fill:none;stroke:#eaf4ff;stroke-width:.12}.dm line{stroke:#8fd3ff;stroke-width:.12}.walk{stroke:#FFCF63;stroke-width:.3;stroke-dasharray:.8 .6;marker-end:url(#ar)}text{font-family:"IBM Plex Sans Arabic",sans-serif}</style></defs>
+<rect width="100%" height="100%" fill="url(#gr)"/><rect width="100%" height="100%" fill="url(#gr5)"/>
+<g transform="translate(${view.x} ${view.y}) scale(${view.k}) translate(0 ${-g.minY})">${inner}</g>${handles(g)}`;
+const area=(D.mw*D.md+D.ew*D.ed).toFixed(0);
+$('tb').innerHTML=`<b>مسجد حمزة رضي الله عنه</b><br>ملتقى الرواد · يوم الصلاة<br>مساحة المصلّى + التوسعة ≈ ${area} م² · مقياس تقريبي`}
+// pan & zoom
+let drag=null;
+sheet.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const a=e.target.closest('[data-act]');if(a){e.preventDefault();bump(a.dataset.k.split(','),parseFloat(a.dataset.act)*0.5);return}drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,t:e.target,moved:false};sheet.setPointerCapture(e.pointerId)});
+sheet.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>5)drag.moved=true;view.x=drag.vx+e.clientX-drag.x;view.y=drag.vy+e.clientY-drag.y;draw()});
+sheet.addEventListener('pointerup',e=>{if(false){const el=document.elementFromPoint(e.clientX,e.clientY),h=el&&el.closest('[data-sel]');const ns=h?h.dataset.sel:null;sel=(ns===sel)?null:ns;draw();$('msg').textContent=sel?('اضغط + أو − على أي ضلع أو زاوية لتكبير «'+RM[sel].n+'» أو تصغيره (نص متر كل ضغطة).'):''}drag=null});sheet.addEventListener('pointercancel',()=>drag=null);
+const zoomAt=(f,cx,cy)=>{view.x=cx-(cx-view.x)*f;view.y=cy-(cy-view.y)*f;view.k*=f;draw()};
+sheet.addEventListener('wheel',e=>{e.preventDefault();const r=sheet.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const mid=()=>{const r=sheet.getBoundingClientRect();return [r.width/2,r.height/2]};
+$('zin').onclick=()=>zoomAt(1.25,...mid());$('zout').onclick=()=>zoomAt(1/1.25,...mid());$('zfit').onclick=fit;
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;floor=b.dataset.f;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()});
+$('swU').onclick=()=>{S.u=!S.u;save();draw()};$('swB').onclick=()=>{S.b=!S.b;save();draw()};$('swE').onclick=()=>{S.e=!S.e;save();draw()};
+$('reset').onclick=()=>{D={...DEF};syncInputs();save();fit();$('msg').textContent='رجعت الأبعاد الأولى.'};
+$('copy').onclick=async()=>{const t=F.map(([n,rs])=>n+': '+rs.map(([k,l])=>l+' '+D[k]+' م').join('، ')).join('\n');try{await navigator.clipboard.writeText(t);$('msg').textContent='انسخت — الصقها لي في المحادثة.'}catch(e){$('msg').textContent=t}};
+syncInputs();const ro=new ResizeObserver(fit);ro.observe(sheet);
+}
+</script>
+</body>
+</html>
