@@ -59,6 +59,8 @@ module.exports = async (req, res) => {
     const labelsOf = d => Array.isArray(d.settings && d.settings.achLabels) && d.settings.achLabels.length === N_ACH ? d.settings.achLabels.map(String) : DEFAULT_LABELS.slice();
     const pub = l => l.map(({ pv, ...x }) => x);
 
+    if (route === 'health' && req.method === 'GET') { const d = await readDoc(); return send(200, { ok: true, students: d.students.length }); }
+
     if (route === 'login' && req.method === 'POST') {
       const ip = ipOf(req), f = fails.get(ip) || { n: 0, until: 0 };
       if (f.until > Date.now()) return send(429, { error: 'locked', retryAfter: Math.ceil((f.until - Date.now()) / 1000) });
