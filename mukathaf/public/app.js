@@ -1,0 +1,596 @@
+'use strict';
+{
+const START = new Date(2026, 11, 19, 12); // السبت ١٩ ديسمبر ٢٠٢٦ = الأسبوع الأول
+const DAY = 864e5;
+const ORD = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون'];
+const MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const ACH = ['المقرر الأول','المقرر الثاني'];
+const ATT = ['اليوم الأول','اليوم الثاني'];
+const $ = id => document.getElementById(id);
+const app = $('app'), gate = $('gate'), main = $('main');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const today = () => { const d = new Date(); d.setHours(12,0,0,0); return d; };
+let CUR = Math.max(1, Math.floor((today() - START) / (7*DAY)) + 1);
+const wName = w => 'الأسبوع ' + (ORD[w-1] || w);
+const wDates = w => {
+  const a = new Date(START.getTime() + (w-1)*7*DAY), b = new Date(a.getTime() + 6*DAY);
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()} – ${b.getDate()} ${MON[b.getMonth()]} ${b.getFullYear()}`
+    : `${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]} ${b.getFullYear()}`;
+};
+const HF = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return null; } })();
+const hp = d => { const o = {}; HF.formatToParts(d).forEach(p => o[p.type] = p.value); return o; };
+const hDates = w => {
+  if (!HF) return '';
+  try {
+    const a = hp(new Date(START.getTime() + (w-1)*7*DAY)), b = hp(new Date(START.getTime() + ((w-1)*7+6)*DAY));
+    const y = s => String(s).replace(/\s*هـ\s*/, '');
+    return a.month === b.month ? `${a.day} – ${b.day} ${b.month} ${y(b.year)}هـ` : `${a.day} ${a.month} – ${b.day} ${b.month} ${y(b.year)}هـ`;
+  } catch (e) { return ''; }
+};
+
+let students = [], records = {}, ready = false, busyNotes = {};
+let settings = { achLabels: ACH.slice() }, panel = null, confirmDel = null, plink = null, confirmRot = false;
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let sortMode = store.get('rwd-sort') || 'order';
+let period = store.get('rwd-period') || 'week', pFrom = store.get('rwd-pfrom') || '', pTo = store.get('rwd-pto') || '';
+const applySettings = st => { if (st && Array.isArray(st.achLabels) && st.achLabels.length === 2) settings.achLabels = st.achLabels.map(String); };
+
+// ——— الاتصال بالخادم ———
+async function api(path, data) {
+  const opt = data === undefined
+    ? { credentials: 'same-origin', cache: 'no-store' }
+    : { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+  const r = await fetch('/api/' + path, opt);
+  if (r.status === 401 && path !== 'login') { showGate(); throw new Error('auth'); }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error((j && j.error) || 'http'); err.status = r.status; err.body = j; throw err; }
+  return j;
+}
+// ——— طابور الحفظ: نجمع التعديلات ونرسلها دفعة واحدة كل ثانيتين تقريباً ———
+const Q = []; let qT = null, qBusy = false; const qDone = [];
+function enqueue(op, onSaved) { Q.push(op); if (onSaved) qDone.push(onSaved); clearTimeout(qT); qT = setTimeout(flush, 1800); }
+async function flush() {
+  if (qBusy) { clearTimeout(qT); qT = setTimeout(flush, 800); return; }
+  const ops = Q.splice(0), cbs = qDone.splice(0); if (!ops.length) return;
+  qBusy = true;
+  try { await api('batch', { ops }); cbs.forEach(f => { try { f(true); } catch (e) {} }); }
+  catch (err) { if (err.message !== 'auth') { Q.unshift(...ops); qDone.unshift(...cbs); toast('تعذّر الحفظ، بنحاول مرة ثانية…'); clearTimeout(qT); qT = setTimeout(flush, 5000); } }
+  qBusy = false;
+}
+addEventListener('pagehide', () => { if (!Q.length) return; try { fetch('/api/batch', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: Q.splice(0) }) }); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.hidden && Q.length) flush(); });
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 3000); }
+
+function showGate() {
+  main.classList.add('hidden'); gate.classList.remove('hidden');
+  students = []; records = {}; ready = false; app.textContent = '';
+  setTimeout(() => $('pw').focus(), 50);
+}
+async function load() {
+  try {
+    const d = await api('data');
+    students = Array.isArray(d.students) ? d.students : [];
+    records = d.records && typeof d.records === 'object' ? d.records : {};
+    applySettings(d.settings);
+    ready = true;
+    gate.classList.add('hidden'); main.classList.remove('hidden');
+    render(); intro();
+  } catch (e) {
+    if (e.message !== 'auth') { gate.classList.add('hidden'); main.classList.remove('hidden'); app.innerHTML = '<p class="empty">تعذّر تحميل البيانات، حاول بعد قليل.</p>'; }
+  }
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('pw'), btn = $('loginBtn'), msg = $('msg');
+  if (!pw.value.trim()) return;
+  btn.disabled = true; msg.textContent = '';
+  try {
+    await api('login', { password: pw.value });
+    pw.value = '';
+    await load();
+  } catch (err) {
+    pw.value = '';
+    if (err.status === 429) msg.textContent = 'محاولات كثيرة. حاول بعد ' + Math.ceil(((err.body && err.body.retryAfter) || 900) / 60) + ' دقيقة.';
+    else if (err.status === 401) msg.textContent = 'كلمة السر غير صحيحة.';
+    else msg.textContent = 'تعذّر الدخول، حاول مرة أخرى.';
+  }
+  btn.disabled = false;
+});
+$('themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t); store.set('rwd-theme', t);
+});
+$('logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) {} showGate(); location.hash = ''; });
+
+// ——— الحسابات ———
+const fix = a => [0,1].map(i => (Array.isArray(a) && [1,2,3].includes(a[i])) ? a[i] : 0);
+const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
+// التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
+const TYPES = {};
+const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
+const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}; return { ach: fix(r.ach), att: fix(r.att), note: typeof r.note === 'string' ? r.note : '', hifz: hz(r.hifz) }; };
+const hifzPct = () => null;
+const hifzText = () => '';
+const typeOf = () => '';
+const fmt = n => n === null ? '' : String(n);
+// يقبل الأرقام العربية والفاصلة العربية: ١٫٥ أو 1,5 أو 1.5
+const toNum = v => String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,،]/g, '.').replace(/\s+/g, '');
+// القيم: 0 فاضي، 1 منجز، 2 غير منجز، 3 معذور
+// كل عذر ينقص النسبة 12% (النسبة الأساسية تُحسب من غير خانات العذر)
+const EXC = 12;
+const pct = a => { const n = a.filter(v => v === 1 || v === 2).length, e = a.filter(v => v === 3).length; if (!n && !e) return null; const base = n ? a.filter(v => v === 1).length / n * 100 : 100; return Math.max(0, Math.round(base - EXC * e)); };
+// درجة التحفيظ في الالتزام العام: المقدار من المطلوب، وإلا علامة الإنجاز
+const hifzScore = (sid, w) => { const d = weekOf(sid, w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
+const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+const stats = (sid, w) => { const k = weekOf(sid, w), a = pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
+const pf = v => v === null || v === undefined ? '—' : v + '%';
+const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : '';
+const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
+const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${[[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']].map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
+function setLocal(sid, w, fn) {
+  const rec = records[sid] || { weeks: {} }; rec.weeks = rec.weeks || {};
+  const k = weekOf(sid, w); fn(k); rec.weeks[w] = k; records[sid] = rec;
+}
+
+// ——— العرض ———
+function hAvg_unused() { const v = students.map(s => hifzPct(s.id, CUR)).filter(x => x !== null); return v.length ? 'تحفيظ ' + Math.round(v.reduce((a, b) => a + b, 0) / v.length) + '%' : 'تحفيظ —'; }
+function hifzCell(sid) {
+  const k = weekOf(sid, CUR).hifz, mark = `<i class="d ${CLS(k.done)}"></i>`;
+  const txt = hifzText(sid, CUR);
+  return `<span class="dots">${mark}</span><span class="pc">تحفيظ ${txt}</span>`;
+}
+const SORTS = { order: 'الترتيب الأصلي', high: 'الأعلى التزاماً', low: 'الأقل التزاماً', name: 'حسب الاسم' };
+function sorted(list, weeks = [CUR]) {
+  const cache = {}, ag = s => cache[s.id] || (cache[s.id] = aggregate(s.id, weeks));
+  const g = s => ag(s).g ?? -1, h = s => ag(s).h ?? -1;
+  const by = { order: (a, b) => (a.order || 0) - (b.order || 0),
+    high: (a, b) => g(b) - g(a) || h(b) - h(a) || (a.order || 0) - (b.order || 0),
+    low: (a, b) => g(a) - g(b) || h(a) - h(b) || (a.order || 0) - (b.order || 0),
+    name: (a, b) => String(a.name).localeCompare(String(b.name), 'ar') }[sortMode] || ((a, b) => 0);
+  return list.slice().sort(by);
+}
+// لوحة المتميزين: تظهر في آخر يوم من الأسبوع (الجمعة) للأسبوع الحالي، وفي باقي الأيام للأسبوع الماضي
+function boardWeek() { const day = Math.floor((today() - START) / DAY) - (CUR - 1) * 7; return day >= 6 ? CUR : CUR - 1; }
+function topThree(w) {
+  return students.map(s => ({ s, g: stats(s.id, w).g ?? 0, h: hifzScore(s.id, w) ?? -1 }))
+    .filter(x => x.g > 0 || x.h > 0)
+    .sort((a, b) => b.g - a.g || b.h - a.h || (a.s.order || 0) - (b.s.order || 0)).slice(0, 3);
+}
+function board() {
+  const w = boardWeek(); if (w < 1) return '';
+  const top = topThree(w); if (!top.length) return '';
+  return `<section class="board"><h3>متميزو ${wName(w)}</h3><ol>${top.map((x, i) => `<li><span class="rank r${i+1}">${i+1}</span><a href="#${esc(x.s.id)}">${esc(x.s.name)}</a><b>${x.g}%</b></li>`).join('')}</ol></section>`;
+}
+function toolsPanel() {
+  if (panel === 'add') return `<form class="panel" id="addForm"><label for="newName">اسم الطالب الجديد <small>(تقدر تحط أكثر من اسم، كل اسم بسطر)</small></label><div class="prow"><textarea id="newName" rows="3" maxlength="4000" autocomplete="off" required></textarea><button class="btn pri" type="submit">إضافة</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`;
+  if (panel === 'labels') return `<form class="panel" id="labelsForm"><label>أسماء المقررات</label>${settings.achLabels.map((l, i) => `<input class="lbl" data-i="${i}" maxlength="60" value="${esc(l)}" aria-label="المقرر ${i+1}" required>`).join('')}<div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`;
+  return '';
+}
+const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
+const cnt = a => a.filter(v => v === 1).length;
+const MARK = { 1: '✓', 2: '✗', 3: 'عذر' };
+function mrow(l, chip, p, k, sub) {
+  return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
+}
+function pagesText() { return ''; }
+function sCard(s, weeks) {
+  const one = weeks.length === 1, w0 = weeks[0];
+  const ag = aggregate(s.id, weeks);
+  const sum = key => weeks.reduce((n, w) => n + cnt(weekOf(s.id, w)[key]), 0);
+  const hdn = weeks.reduce((n, w) => n + (weekOf(s.id, w).hifz.done === 1 ? 1 : 0), 0);
+  const n = weeks.length, ca = sum('ach'), ct = sum('att');
+  const hchip = one ? (MARK[weekOf(s.id, w0).hifz.done] || '—') : hdn + '/' + n;
+  return `<a class="sc" href="#${esc(s.id)}"><span class="scn">${esc(s.name)}</span>
+    ${mrow('إنجاز', ca + '/' + 2 * n, ag.a, 'k-a')}
+    ${mrow('حضور', ct + '/' + 2 * n, ag.t, 'k-t')}
+    ${mrow('تحفيظ', hchip, ag.h, 'k-h')}
+    ${mrow('الإجمالي', (ca + ct + hdn) + '/' + 5 * n, ag.g, 'k-g ' + LV(ag.g))}</a>`;
+}
+function hero(weeks) {
+  const all = students.map(s => aggregate(s.id, weeks)), avg = k => mean(all.map(x => x[k]));
+  const g = avg('g');
+  let delta = '';
+  if (period === 'week' && CUR > 1) { const pg = mean(students.map(s => stats(s.id, CUR - 1).g)); if (g !== null && pg !== null) { const d = g - pg; delta = d > 0 ? `+${d} عن الأسبوع الماضي` : d < 0 ? `${d} عن الأسبوع الماضي` : 'نفس الأسبوع الماضي'; } }
+  const span = weeks.length === 1 ? wName(weeks[0]) : `${wName(weeks[weeks.length - 1])} – ${wName(weeks[0])} · ${weeks.length} أسابيع`;
+  return `<div class="bento">
+    <div class="hero"><small>مستوى المجموعة · ${PERIODS[period]}</small><b>${pf(g)}</b><small>${delta || span}</small></div>
+    <div class="tiles"><div class="tile t1"><b>${pf(avg('t'))}</b><small>الحضور</small></div><div class="tile t2"><b>${pf(avg('a'))}</b><small>الإنجاز</small></div><div class="tile t3"><b>${pf(avg('h'))}</b><small>التحفيظ</small></div></div>
+  </div>`;
+}
+function stars() {
+  const w = boardWeek(); if (w < 1) return '';
+  const top = topThree(w); if (!top.length) return '';
+  return `<section class="starsec"><h3 class="h">متميزو ${wName(w)}</h3><div class="stc">${top.map((x, i) => { const st = stats(x.s.id, w); return `<a class="stcard r${i+1}" href="#${esc(x.s.id)}">
+      <span class="stt"><b>${pf(x.g)}</b><small>#${i+1}</small></span>
+      <svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 L12.5 7.5 L19 10 L12.5 12.5 L10 19 L7.5 12.5 L1 10 L7.5 7.5 Z"/></svg>
+      <span class="stn"><b>${esc(x.s.name)}</b><small>إنجاز ${pf(st.a)} · حضور ${pf(st.t)}</small></span></a>`; }).join('')}</div></section>`;
+}
+const CHIPS = { week: 'هذا الأسبوع', last: 'الأسبوع الماضي', month: 'آخر شهر', all: 'كل الأسابيع', custom: 'من تاريخ لتاريخ' };
+function periodChips() {
+  const t = ymd(today());
+  return `<div class="chips" role="group" aria-label="الفترة">${Object.entries(CHIPS).map(([k, v]) => `<button type="button" class="chip${k === period ? ' on' : ''}" data-per="${k}" aria-pressed="${k === period}">${v}</button>`).join('')}</div>
+    ${period === 'custom' ? `<div class="prange"><label>من <input type="date" id="pFrom" value="${esc(pFrom)}" min="${ymd(START)}" max="${t}"></label><label>إلى <input type="date" id="pTo" value="${esc(pTo)}" min="${ymd(START)}" max="${t}"></label></div>` : ''}`;
+}
+function home() {
+  const q = ($('q')?.value || '').trim();
+  const weeks = periodWeeks(), ok = weeks && weeks.length;
+  const list = sorted(students.filter(s => !q || String(s.name).includes(q)), ok ? weeks : [CUR]);
+  const msg = `<p class="empty">${weeks === null ? 'اختر التاريخين.' : 'لا توجد أسابيع في هذه الفترة.'}</p>`;
+  return `<div class="weekbar"><h2>${wName(CUR)}</h2><span class="dt">${wDates(CUR)} · ${hDates(CUR)}</span></div>
+    <div class="topgrid">${students.length ? (ok ? hero(weeks) : msg) : ''}${stars()}</div>
+    <div class="lhead"><h3 class="h">كل الطلاب <small>(${students.length})</small></h3></div>
+    ${periodChips()}
+    <div class="tools">
+      ${students.length ? `<input class="search" id="q" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}
+      <select id="sort" aria-label="الترتيب">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === sortMode ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <button class="btn pri" type="button" data-act="add">+ طالب</button>
+      <button class="btn" type="button" data-act="labels">المقررات</button>
+    </div>
+    ${toolsPanel()}
+    ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>'
+      : !ok ? msg : `<div class="sgrid">${list.map(s => sCard(s, weeks)).join('') || '<p class="empty">لا نتائج.</p>'}</div>`}`;
+}
+function weekCard(sid, w) {
+  const st = stats(sid, w);
+  const items = (labels, key) => labels.map((l, i) => {
+    const v = st.k[key][i];
+    return `<div class="item"><span>${l}</span>${seg(sid, w, key, i, v, l)}</div>`;
+  }).join('');
+  return `<div class="card">
+    <div class="wk">
+      <div class="col"><h3>الإنجاز</h3>${items(settings.achLabels.map(esc),'ach')}<div class="sub"><span>نسبة الانضباط</span><b>${pf(st.a)}</b></div><div class="bar"><i data-p="${st.a ?? 0}"></i></div></div>
+      <div class="col"><h3>الحضور</h3>${items(ATT,'att')}<div class="sub"><span>نسبة الحضور</span><b>${pf(st.t)}</b></div><div class="bar"><i data-p="${st.t ?? 0}"></i></div></div>
+    </div>
+    ${hifzBlock(sid, w)}
+    <div class="total"><span>نسبة الالتزام العامة<small>الإنجاز والحضور والتحفيظ</small></span><b>${pf(st.g)}</b></div>
+    <label class="nt" for="n-${w}">ملاحظات ${w === CUR ? 'هذا الأسبوع' : 'الأسبوع'}</label>
+    <textarea id="n-${w}" data-sid="${esc(sid)}" data-w="${w}" maxlength="3000" placeholder="اكتب ملاحظاتك هنا">${esc(st.k.note)}</textarea>
+    <div class="saved" id="sv-${w}"></div>
+    <button class="btn report" type="button" data-act="report" data-sid="${esc(sid)}" data-w="${w}">صورة التقرير للطباعة</button>
+  </div>`;
+}
+function hifzBlock(sid, w) {
+  const v = weekOf(sid, w).hifz.done, p = hifzScore(sid, w);
+  return `<div class="hifz">
+    <div class="item"><h3>التحفيظ</h3>${seg(sid, w, 'hifz', 0, v, 'التحفيظ')}</div>
+    <div class="sub"><span>نسبة التحفيظ</span><b>${pf(p)}</b></div><div class="bar"><i data-p="${p || 0}"></i></div>
+    <div class="saved" id="hs-${w}"></div>
+  </div>`;
+}
+// ——— فترة العرض في صفحة الطالب ———
+const PERIODS = { week: 'هذا الأسبوع', last: 'الأسبوع الماضي', month: 'آخر شهر (4 أسابيع)', all: 'كل الأسابيع', custom: 'من تاريخ إلى تاريخ' };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const weekAt = str => { const p = String(str).split('-').map(Number); if (p.length !== 3 || p.some(isNaN)) return null; const d = new Date(p[0], p[1] - 1, p[2], 12); return Math.floor((d - START) / (7 * DAY)) + 1; };
+function periodWeeks() {
+  const clamp = w => Math.max(1, Math.min(CUR, w)), range = (a, b) => { const r = []; for (let w = b; w >= a; w--) r.push(w); return r; };
+  if (period === 'last') return CUR > 1 ? [CUR - 1] : [];
+  if (period === 'month') return range(Math.max(1, CUR - 3), CUR);
+  if (period === 'all') return range(1, CUR);
+  if (period === 'custom') {
+    const a = weekAt(pFrom), b = weekAt(pTo);
+    if (a === null || b === null) return null;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (hi < 1 || lo > CUR) return [];
+    return range(clamp(lo), clamp(hi));
+  }
+  return [CUR];
+}
+// تجميع فترة: الإنجاز والحضور من مجموع الخانات، وكل عذر ينقص 12% موزعة على أسابيع الفترة، والتحفيظ متوسط الأسابيع
+function aggregate(sid, weeks) {
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => weekOf(sid, w)[key].forEach(v => { if (v === 1 || v === 2) n++; if (v === 1) y++; if (v === 3) e++; })); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(w => hifzScore(sid, w)));
+  return { a, t, h, g: mean([a, t, h]) };
+}
+const weekStart = w => new Date(START.getTime() + (w - 1) * 7 * DAY);
+function periodBar() {
+  const today_ = ymd(today());
+  return `<div class="pbar"><label for="period">عرض</label><select id="period">${Object.entries(PERIODS).map(([k, v]) => `<option value="${k}"${k === period ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    ${period === 'custom' ? `<span class="prange"><label>من <input type="date" id="pFrom" value="${esc(pFrom)}" min="${ymd(START)}" max="${today_}"></label><label>إلى <input type="date" id="pTo" value="${esc(pTo)}" min="${ymd(START)}" max="${today_}"></label></span>` : ''}</div>`;
+}
+function summary(sid, weeks) {
+  if (!weeks || !weeks.length) return `<div class="sum"><p class="empty">${weeks === null ? 'اختر التاريخين.' : 'لا توجد أسابيع في هذه الفترة.'}</p></div>`;
+  const ag = aggregate(sid, weeks), first = weeks[weeks.length - 1], last = weeks[0];
+  const span = weeks.length === 1 ? `${wName(first)} · ${wDates(first)}` : `${wName(first)} – ${wName(last)} · ${weeks.length} أسابيع`;
+  return `<div class="sum">
+    <div class="sumtop"><span>نسبة الالتزام العامة<small>${PERIODS[period]} · ${span}</small></span><b>${pf(ag.g)}</b></div>
+    <div class="sumgrid"><div><small>الإنجاز</small><b>${pf(ag.a)}</b></div><div><small>الحضور</small><b>${pf(ag.t)}</b></div><div><small>التحفيظ</small><b>${pf(ag.h)}</b></div></div>
+  </div>`;
+}
+function student(s) {
+  const weeks = periodWeeks();
+  let body = '';
+  if (period === 'week') {
+    const past = [];
+    for (let w = CUR - 1; w >= 1; w--) {
+      const st = stats(s.id, w);
+      past.push(`<details data-w="${w}"><summary><b>${wName(w)}</b><span>${wDates(w)} · ${hDates(w)} · الالتزام ${pf(st.g)}</span></summary>${weekCard(s.id, w)}</details>`);
+    }
+    body = `<h4 class="wkh">${wName(CUR)}<small>${wDates(CUR)} · ${hDates(CUR)}</small></h4>${weekCard(s.id, CUR)}
+      <h4 class="sec">باقي الأسابيع</h4>${past.join('') || '<p class="empty">لا توجد أسابيع سابقة بعد.</p>'}`;
+  } else if (weeks && weeks.length) {
+    body = weeks.map(w => `<h4 class="wkh">${wName(w)}<small>${wDates(w)} · ${hDates(w)}</small></h4>${weekCard(s.id, w)}`).join('');
+  }
+  return `<a class="back" href="#">→ كل الطلاب</a>
+    <div class="title"><h2>${esc(s.name)}</h2></div>
+    ${periodBar()}
+    ${summary(s.id, weeks)}
+    ${body}
+    <h4 class="sec">إدارة الطالب</h4>
+    ${plink && plink.sid === s.id ? `<div class="panel plink"><label>رابط ولي الأمر</label><p class="hint">أرسله لولي أمر ${esc(s.name)} بس. يفتحه ويشوف ولده فقط، بدون كلمة سر وبدون الملاحظات.</p>
+      <input readonly id="plinkUrl" value="${esc(location.origin + '/p/' + plink.token)}" aria-label="الرابط">
+      <div class="prow"><button class="btn pri" type="button" data-act="pcopy">نسخ الرابط</button><button class="btn" type="button" data-act="prot" data-sid="${esc(s.id)}">${confirmRot ? 'اضغط مرة ثانية: الرابط القديم بيوقف' : 'تغيير الرابط'}</button><button class="btn" type="button" data-act="pclose">إغلاق</button></div></div>` : ''}
+    <div class="manage">
+      ${panel === 'rename' ? `<form class="panel" id="renameForm" data-sid="${esc(s.id)}"><label for="rnName">الاسم</label><div class="prow"><input id="rnName" maxlength="60" value="${esc(s.name)}" required><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`
+        : `<button class="btn" type="button" data-act="rename">تعديل الاسم</button>`}
+      <button class="btn" type="button" data-act="plink" data-sid="${esc(s.id)}">رابط ولي الأمر</button>
+      <button class="btn danger" type="button" data-act="delete" data-sid="${esc(s.id)}">${confirmDel === s.id ? 'اضغط مرة ثانية لتأكيد الحذف' : 'حذف الطالب'}</button>
+    </div>`;
+}
+let pendingRender = false;
+function render() {
+  if (!ready) return;
+  const id = decodeURIComponent(location.hash.slice(1));
+  const s = students.find(x => x.id === id);
+  const focus = document.activeElement;
+  if (focus && (focus.tagName === 'TEXTAREA' || focus.classList.contains('hz') || focus.closest?.('.panel')) ) { pendingRender = true; return; }
+  const open = [...app.querySelectorAll('details[open]')].map(d => d.dataset.w);
+  const qFocus = focus?.id === 'q', pos = qFocus ? focus.selectionStart : 0;
+  app.innerHTML = s ? student(s) : home(); app.classList.toggle('wide', !s);
+  app.querySelectorAll('.bar i[data-p], .mb i[data-p]').forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.p)) + '%'; });
+  open.forEach(w => app.querySelector(`details[data-w="${CSS.escape(w)}"]`)?.setAttribute('open', ''));
+  if (qFocus) { const q = $('q'); q.focus(); q.setSelectionRange(pos, pos); }
+}
+
+// ——— التعديل ———
+app.addEventListener('click', async e => {
+  const per = e.target.closest('[data-per]');
+  if (per) { period = per.dataset.per; store.set('rwd-period', period); render(); return; }
+  const act = e.target.closest('[data-act]');
+  if (act) { await doAct(act.dataset.act, act); return; }
+  const hb = e.target.closest('button.half');
+  if (hb) {
+    const inp = hb.parentElement.querySelector('input.hz'); if (!inp) return;
+    const cur = Number(toNum(inp.value)) || 0, nv = Math.max(0, Math.round((cur + Number(hb.dataset.d)) * 2) / 2);
+    inp.value = String(nv); inp.dispatchEvent(new Event('input', { bubbles: true })); return;
+  }
+  const b = e.target.closest('button.opt'); if (!b) return;
+  // الضغط على نفس الخيار مرة ثانية يمسحه
+  const pick = (before) => { const val = +b.dataset.v; return before === val ? 0 : val; };
+  if (b.dataset.k === 'hifz') { const sid = b.dataset.sid, w = +b.dataset.w; const before = weekOf(sid, w).hifz.done; setLocal(sid, w, wk => { wk.hifz.done = pick(before); }); render(); saveHifz(sid, w); return; }
+  const sid = b.dataset.sid, w = +b.dataset.w, k = b.dataset.k, i = +b.dataset.i;
+  const before = weekOf(sid, w)[k][i], v = pick(before);
+  setLocal(sid, w, wk => { wk[k][i] = v; }); render();
+  enqueue({ t: 'mark', sid, w, k, i, v });
+});
+const timers = {};
+function saveHifz(sid, w) {
+  const h = weekOf(sid, w).hifz, el = $('hs-' + w);
+  if (el) el.textContent = 'جارٍ الحفظ…';
+  enqueue({ t: 'hifz', sid, w, done: h.done }, () => { const e2 = $('hs-' + w); if (e2) e2.textContent = 'تم الحفظ'; });
+}
+app.addEventListener('input', e => {
+  if (e.target.id === 'q') { render(); return; }
+  if (e.target.classList.contains('hz')) {
+    const t = e.target, sid = t.dataset.sid, w = +t.dataset.w, f = t.dataset.f, tr = t.dataset.tr || 'q';
+    const raw = toNum(t.value), n = raw === '' ? null : Number(raw);
+    if (n !== null && !(isFinite(n) && n >= 0 && n <= 10000)) return;
+    const carryType = typeOf(sid, w);
+    setLocal(sid, w, wk => { if (!wk.hifz.type) wk.hifz.type = carryType; wk.hifz[tr][f] = n; if (f === 'amount' && wk.hifz[tr].target === null) wk.hifz[tr].target = targetOf(sid, w, tr); });
+    // تحديث النسب فوراً وأنت تكتب
+    const card = t.closest('.card');
+    if (card) {
+      const st = stats(sid, w), hp = hifzPct(sid, w);
+      const hb = card.querySelector('.hifz .sub b'), hi = card.querySelector('.hifz .bar i'), tb = card.querySelector('.total b');
+      if (hb) hb.textContent = pf(hp);
+      if (hi) hi.style.width = (hp || 0) + '%';
+      if (tb) tb.textContent = pf(st.g);
+    }
+    // تحديث ملخص الفترة فوق
+    const sm = app.querySelector('.sum'), wks = periodWeeks();
+    if (sm && wks && wks.includes(w)) {
+      const ag = aggregate(sid, wks), bs = sm.querySelectorAll('.sumgrid b'), top = sm.querySelector('.sumtop b');
+      if (top) top.textContent = pf(ag.g);
+      if (bs.length === 3) { bs[0].textContent = pf(ag.a); bs[1].textContent = pf(ag.t); bs[2].textContent = pf(ag.h); }
+    }
+    busyNotes[sid] = true;
+    clearTimeout(timers['h' + sid + w]);
+    timers['h' + sid + w] = setTimeout(() => { saveHifz(sid, w); }, 700);
+    return;
+  }
+  const t = e.target; if (t.tagName !== 'TEXTAREA' || !t.dataset.sid) return;
+  const sid = t.dataset.sid, w = +t.dataset.w, key = sid + '-' + w;
+  setLocal(sid, w, wk => { wk.note = t.value; });
+  busyNotes[sid] = true;
+  const sv = $('sv-' + w); if (sv) sv.textContent = '';
+  clearTimeout(timers[key]);
+  timers[key] = setTimeout(async () => {
+    const el = $('sv-' + w); if (el) el.textContent = 'جارٍ الحفظ…';
+    enqueue({ t: 'note', sid, w, note: t.value.slice(0, 3000) }, () => { const e2 = $('sv-' + w); if (e2) e2.textContent = 'تم الحفظ'; busyNotes[sid] = false; });
+  }, 700);
+});
+app.addEventListener('focusout', e => { if ((e.target.tagName === 'TEXTAREA' || e.target.classList.contains('hz') || e.target.closest('.panel')) && pendingRender) { pendingRender = false; setTimeout(render, 0); } });
+addEventListener('hashchange', () => { panel = null; confirmDel = null; plink = null; confirmRot = false; render(); scrollTo(0, 0); });
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'sort') { sortMode = t.value; store.set('rwd-sort', sortMode); render(); return; }
+  if (t.classList.contains('hzType')) {
+    const sid = t.dataset.sid, w = +t.dataset.w, before = weekOf(sid, w).hifz.type;
+    setLocal(sid, w, wk => { wk.hifz.type = t.value; }); t.blur(); render();
+    saveHifz(sid, w, () => { setLocal(sid, w, wk => { wk.hifz.type = before; }); render(); });
+    return;
+  }
+  if (t.id === 'period') { period = t.value; store.set('rwd-period', period); t.blur(); render(); return; }
+  if (t.id === 'pFrom' || t.id === 'pTo') { if (t.id === 'pFrom') pFrom = t.value; else pTo = t.value; store.set('rwd-pfrom', pFrom); store.set('rwd-pto', pTo); t.blur(); render(); return; }
+});
+
+async function doAct(a, el) {
+  if (a === 'add' || a === 'labels' || a === 'rename') { panel = panel === a ? null : a; render(); setTimeout(() => app.querySelector('.panel input')?.focus(), 30); return; }
+  if (a === 'close') { panel = null; document.activeElement?.blur?.(); render(); return; }
+  if (a === 'delete') {
+    const sid = el.dataset.sid;
+    if (confirmDel !== sid) { confirmDel = sid; render(); setTimeout(() => { if (confirmDel === sid) { confirmDel = null; render(); } }, 5000); return; }
+    confirmDel = null; el.disabled = true;
+    try { const d = await api('student-delete', { sid }); students = d.students; delete records[sid]; toast('تم حذف الطالب'); location.hash = ''; render(); }
+    catch (err) { if (err.message !== 'auth') toast('تعذّر الحذف، حاول مرة أخرى.'); el.disabled = false; }
+    return;
+  }
+  if (a === 'plink' || a === 'prot') {
+    const sid = el.dataset.sid, rotate = a === 'prot';
+    if (rotate && !confirmRot) { confirmRot = true; render(); setTimeout(() => { if (confirmRot) { confirmRot = false; render(); } }, 5000); return; }
+    confirmRot = false; el.disabled = true;
+    try { const d = await api('parent-link', { sid, rotate }); plink = { sid, token: d.token }; render(); if (rotate) toast('تم تغيير الرابط، القديم ما عاد يشتغل'); }
+    catch (err) { if (err.message !== 'auth') toast('تعذّر جلب الرابط، حاول مرة أخرى.'); el.disabled = false; }
+    return;
+  }
+  if (a === 'pclose') { plink = null; confirmRot = false; render(); return; }
+  if (a === 'pcopy') {
+    const inp = $('plinkUrl'); if (!inp) return;
+    try { await navigator.clipboard.writeText(inp.value); toast('تم نسخ الرابط'); }
+    catch (e) { inp.select(); try { document.execCommand('copy'); toast('تم نسخ الرابط'); } catch (e2) { toast('انسخ الرابط يدوياً'); } }
+    return;
+  }
+  if (a === 'report') { await makeReport(el.dataset.sid, +el.dataset.w); return; }
+}
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+  try {
+    if (f.id === 'addForm') {
+      const names = $('newName').value.split(/[\n،,]+/).map(x => x.trim()).filter(Boolean); if (!names.length) return;
+      const d = await api('student-add', { names }); students = d.students; toast(names.length > 1 ? 'تمت إضافة ' + names.length + ' طلاب' : 'تمت إضافة ' + names[0]);
+    } else if (f.id === 'labelsForm') {
+      const achLabels = [...f.querySelectorAll('.lbl')].map(i => i.value.trim());
+      if (achLabels.some(x => !x)) return;
+      const d = await api('settings', { achLabels }); applySettings(d.settings); toast('تم حفظ أسماء المقررات');
+    } else if (f.id === 'renameForm') {
+      const name = $('rnName').value.trim(); if (!name) return;
+      const d = await api('student-rename', { sid: f.dataset.sid, name }); students = d.students; toast('تم تعديل الاسم');
+    }
+    panel = null; document.activeElement?.blur?.(); pendingRender = false; render();
+  } catch (err) { if (err.message !== 'auth') toast('تعذّر الحفظ، تأكد من الاسم وحاول مرة أخرى.'); }
+  finally { if (btn) btn.disabled = false; }
+});
+
+// تحديث تلقائي لرؤية تعديلات المشرفين الآخرين
+async function refresh() {
+  if (!ready || document.hidden || Q.length || qBusy || Object.values(busyNotes).some(Boolean)) return;
+  const ae = document.activeElement; if (panel || (ae && (ae.tagName === 'TEXTAREA' || ae.classList.contains('hz')))) return;
+  try { const d = await api('data'); students = d.students || students; records = d.records || records; applySettings(d.settings); CUR = Math.max(1, Math.floor((today() - START) / (7*DAY)) + 1); render(); } catch (e) {}
+}
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+// ——— صورة التقرير للطباعة ———
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function makeReport(sid, w) {
+  const s = students.find(x => x.id === sid); if (!s) return;
+  const st = stats(sid, w), k = st.k, hp = hifzScore(sid, w);
+  const W = 1240, H = 1754, M = 90, F = '"IBM Plex Sans Arabic", system-ui, sans-serif';
+  try { await Promise.all([document.fonts.load('700 40px "IBM Plex Sans Arabic"'), document.fonts.load('400 30px "IBM Plex Sans Arabic"')]); } catch (e) {}
+  let logo = null; try { logo = await loadImg('logo-cream.png'); } catch (e) {}
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const C = { teal: '#1F2A66', gold: '#FFCF63', cream: '#FFFFFF', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', yes: '#66B598', no: '#E07A5F', soft: '#EEF0FA' };
+  const txt = (t, px, y, size, weight, color, align = 'right', dir = 'rtl') => { x.direction = dir; x.textAlign = align; x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.fillText(t, px, y); };
+  const num = (t, px, y, size, weight, color, align = 'left') => txt(t, px, y, size, weight, color, align, 'ltr');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  // الرأس
+  x.fillStyle = C.teal; x.fillRect(0, 0, W, 250); x.fillStyle = C.gold; x.fillRect(0, 250, W, 10);
+  let tx = W - M;
+  if (logo) { const lh = 170, lw = logo.width * lh / logo.height; x.drawImage(logo, W - M - lw, 40, lw, lh); tx = W - M - lw - 40; }
+  txt('تقرير الطالب الأسبوعي', tx, 115, 46, 700, C.cream, 'right');
+  txt('رواد المسار المكثف', tx, 175, 30, 500, C.gold, 'right');
+  // الاسم والأسبوع
+  let y = 360;
+  txt(String(s.name), W - M, y, 64, 700, C.ink); y += 62;
+  txt(wName(w) + '  ·  ' + wDates(w), W - M, y, 30, 400, C.mute); y += 44;
+  if (hDates(w)) { txt(hDates(w), W - M, y, 28, 400, C.mute); y += 30; }
+  y += 30;
+  const fit = (t, maxW, size) => { x.font = `400 ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
+  const mark = (v, cx, cy) => {
+    x.beginPath(); x.arc(cx, cy, 24, 0, Math.PI * 2);
+    if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
+    if (v === 1 || v === 2) { x.font = `700 30px ${F}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'ltr'; x.fillText(v === 1 ? '✓' : '✗', cx, cy + 11); }
+    if (v === 3) { x.font = `700 18px ${F}`; x.fillStyle = '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText('عذر', cx, cy + 7); }
+  };
+  // عمود: الإنجاز يمين والحضور يسار
+  const CW = (W - 2 * M - 40) / 2;
+  const column = (title, labels, vals, pctLabel, pctVal, right, top) => {
+    let yy = top; const L = right - CW;
+    x.fillStyle = C.soft; x.fillRect(L, yy, CW, 62);
+    txt(title, right - 22, yy + 43, 32, 700, C.teal); yy += 62;
+    labels.forEach((l, i) => {
+      yy += 64; txt(fit(l, CW - 110, 30), right - 22, yy, 30, 400, C.ink); mark(vals[i], L + 44, yy - 10);
+      x.fillStyle = C.line; x.fillRect(L, yy + 24, CW, 2);
+    });
+    yy += 72; txt(pctLabel, right - 22, yy, 28, 400, C.mute); num(pf(pctVal), L + 22, yy, 34, 700, C.ink);
+    return yy + 40;
+  };
+  const yA = column('الإنجاز', settings.achLabels, k.ach, 'نسبة الانضباط', st.a, W - M, y);
+  const yB = column('الحضور', ATT, k.att, 'نسبة الحضور', st.t, M + CW, y);
+  y = Math.max(yA, yB) + 10;
+  // التحفيظ: صف واحد بعرض الصفحة
+  x.fillStyle = C.soft; x.fillRect(M, y, W - 2 * M, 62); txt('التحفيظ', W - M - 22, y + 43, 32, 700, C.teal); y += 62;
+  y += 70;
+  mark(k.hifz.done, W - M - 44, y - 10);
+  txt(k.hifz.done === 1 ? 'أنجز' : k.hifz.done === 2 ? 'لم ينجز' : k.hifz.done === 3 ? 'معذور' : '—', W - M - 90, y, 30, 700, C.ink);
+  num(hp === null ? '—' : hp + '%', M + 22, y, 34, 700, C.ink);
+  x.fillStyle = C.line; x.fillRect(M, y + 26, W - 2 * M, 2);
+  y += 70;
+  // النسبة العامة
+  x.fillStyle = C.teal; x.fillRect(M, y, W - 2 * M, 120); x.fillStyle = C.gold; x.fillRect(W - M - 12, y, 12, 120);
+  txt('نسبة الالتزام العامة', W - M - 40, y + 76, 38, 700, C.cream); num(pf(st.g), M + 40, y + 82, 64, 700, C.gold); y += 170;
+  // الملاحظات
+  const note = k.note.trim();
+  if (note) {
+    txt('ملاحظات', W - M, y, 32, 700, C.teal); y += 50;
+    x.font = `400 28px ${F}`; x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = C.ink;
+    const maxW = W - 2 * M, lines = [];
+    note.split(/\n+/).forEach(par => { let line = ''; par.split(/\s+/).forEach(word => { const t = line ? line + ' ' + word : word; if (x.measureText(t).width > maxW && line) { lines.push(line); line = word; } else line = t; }); if (line) lines.push(line); });
+    const room = Math.max(1, Math.floor((H - 120 - y) / 44));
+    lines.slice(0, room).forEach((l, i) => { x.fillText(i === room - 1 && lines.length > room ? l + ' …' : l, W - M, y); y += 44; });
+  }
+  // التذييل
+  x.fillStyle = C.gold; x.fillRect(0, H - 70, W, 70);
+  const d = new Date();
+  txt('مسار الرواد · المسار المكثف · متابعة الإنجاز والحضور', W - M, H - 26, 24, 400, '#1F2A66');
+  num(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`, M, H - 26, 24, 400, '#1F2A66');
+  c.toBlob(blob => { if (blob) showReport(blob, `تقرير-${String(s.name).replace(/\s+/g, '-')}-الأسبوع-${w}.png`); else toast('تعذّر إنشاء الصورة'); }, 'image/png');
+}
+function showReport(blob, name) {
+  const url = URL.createObjectURL(blob);
+  let m = $('modal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'modal';
+  m.innerHTML = `<div class="mbar"><a class="btn pri" id="dl">تحميل الصورة</a><button class="btn" type="button" id="pr">طباعة</button><button class="btn" type="button" id="mc">إغلاق</button></div><img alt="تقرير الطالب">`;
+  m.querySelector('img').src = url;
+  const dl = m.querySelector('#dl'); dl.href = url; dl.download = name;
+  m.querySelector('#pr').addEventListener('click', () => window.print());
+  m.querySelector('#mc').addEventListener('click', () => { m.remove(); URL.revokeObjectURL(url); document.body.classList.remove('printing'); });
+  document.body.appendChild(m); document.body.classList.add('printing');
+}
+
+// ——— حركة الدخول ———
+let introDone = false;
+function intro() {
+  if (introDone) return; introDone = true;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  const el = $('intro'), lg = [...document.querySelectorAll('header .logo')].find(i => i.offsetParent !== null);
+  if (!el || !lg) return;
+  scrollTo(0, 0);
+  const pop = el.querySelector('.ipop'), r = lg.getBoundingClientRect();
+  const h = Math.round(Math.min(320, innerWidth * 0.5, innerHeight * 0.4));
+  pop.style.setProperty('--h', h + 'px');
+  pop.style.setProperty('--dx', Math.round(r.left + r.width / 2 - innerWidth / 2) + 'px');
+  pop.style.setProperty('--dy', Math.round(r.top + r.height / 2 - innerHeight / 2) + 'px');
+  pop.style.setProperty('--sc', (r.height / h).toFixed(3));
+  el.classList.remove('hidden');
+  setTimeout(() => lg.classList.add('land'), 3950);
+  setTimeout(() => { el.classList.add('hidden'); }, 4200);
+  setTimeout(() => lg.classList.remove('land'), 4700);
+}
+
+load();
+}

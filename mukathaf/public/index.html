@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>رواد المسار المكثف</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="الرواد">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<section class="gate hidden" id="gate">
+  <div class="stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <form id="loginForm" autocomplete="off">
+    <img src="logo-cream.png" alt="الرواد">
+    <p class="motto">مسار الرواد</p>
+    <h1>رواد المسار المكثف</h1>
+    <p>الدخول للمشرفين فقط</p>
+    <input id="pw" type="password" name="password" placeholder="الصق كلمة السر هنا" autocomplete="current-password" spellcheck="false" autocapitalize="off" required maxlength="200">
+    <button type="submit" id="loginBtn">دخول</button>
+    <div class="msg" id="msg" role="alert"></div>
+  </form>
+</section>
+
+<div id="main" class="hidden">
+  <header><div class="wrap">
+    <a href="#" class="hb"><img class="logo lg-g" src="logo-green.png" alt="الرواد"><img class="logo lg-c" src="logo-cream.png" alt="الرواد">
+    <span><h1>رواد المسار المكثف</h1><p class="subt">متابعة الحضور والمقررات والتحفيظ</p></span></a>
+    <button class="out theme" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
+    <button class="out" id="logout" type="button">خروج</button>
+  </div></header>
+  <main class="wrap" id="app"><p class="empty">جارٍ التحميل…</p></main>
+</div>
+<div class="intro hidden" id="intro" aria-hidden="true"><div class="ibg"></div><div class="ipop"><div class="ilogo"><img class="lg-g" src="logo-green.png" alt=""><img class="lg-c" src="logo-cream.png" alt=""><span></span></div></div></div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="bg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

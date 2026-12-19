@@ -1,0 +1,30 @@
+.parent .hb{display:flex;align-items:center;gap:12px}
+.pname{margin:22px 0 4px;font-family:Lalezar,Tajawal,serif;font-weight:400;font-size:36px;line-height:1.1}
+.pkick{color:var(--mute);font-size:14px;margin:0}
+.parent .chips{margin:16px 0 12px}
+.pspan{color:var(--mute);font-size:14px;margin:0 0 12px}
+.parent .tile small{display:block}
+.parent .tile i{font-style:normal;font-size:12px;opacity:.8}
+.trend{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:16px}
+.trend .h{font-size:20px}
+.tbars{display:flex;align-items:flex-end;gap:6px;height:130px;overflow-x:auto;padding-top:18px}
+.tb{flex:1 0 28px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.tb b{font-size:11px;font-variant-numeric:tabular-nums}
+.tb i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:var(--box);min-height:3px}
+.tb i.lv1{background:var(--l1)}.tb i.lv2{background:var(--l2)}.tb i.lv3{background:var(--l3)}
+.tb small{font-size:11px;color:var(--mute)}
+.pweek{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px}
+.pweek h3{margin:0;font-family:Lalezar,Tajawal,serif;font-weight:400;font-size:22px}
+.pweek .dts{color:var(--mute);font-size:13px;margin:2px 0 12px}
+.pbars{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.pbars .mr{font-size:13px}.pbars .k-g{font-size:15px}
+.pdet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pdet h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:500}
+.pit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.mk{flex:none;min-width:30px;height:26px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;border:1.5px solid var(--box);color:var(--mute)}
+.mk.y{background:var(--yes);border-color:var(--yes);color:#fff}.mk.n{background:var(--no);border-color:var(--no);color:#fff}.mk.e{background:var(--gold);border-color:var(--gold);color:#141B45}
+.phz{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:10px}
+.phz .pg{color:var(--mute);font-size:13px}
+.perr{text-align:center;padding:60px 10px}
+.perr b{display:block;font-family:Lalezar,serif;font-weight:400;font-size:26px;margin-bottom:8px}
+@media(max-width:420px){.pdet{grid-template-columns:minmax(0,1fr)}.pname{font-size:30px}}
