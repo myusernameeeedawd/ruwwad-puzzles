@@ -1,4 +1,4 @@
 # رواد المسار المكثف — متابعة الحضور والمقررات والتحفيظ
 
 مشروع Vercel مستقل (ruwwad-mukathaf) جذره هذا المجلد.
-البيانات في Vercel Blob (ملف واحد اسمه سري في DATA_KEY)، وكلمة السر بصمتها فقط في ADMIN_PASSWORD_SHA256.
+البيانات في Supabase (مشروع ruwwad-mukathaf): الجداول مقفولة عن المفتاح العام والوصول عبر دوال في schema.sql تتحقق من DB_KEY. كلمة السر بصمتها فقط في ADMIN_PASSWORD_SHA256.

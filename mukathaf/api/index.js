@@ -1,6 +1,5 @@
 // واجهة رواد المسار المكثف — كل البيانات خلف كلمة السر، ومحفوظة في Vercel Blob
 const crypto = require('crypto');
-const { put } = require('@vercel/blob');
 
 const COOKIE = '__Host-rwd';
 const SESSION_TTL = 12 * 60 * 60 * 1000;
@@ -14,17 +13,23 @@ const hmac = s => crypto.createHmac('sha256', SECRET()).update(s).digest('base64
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// ——— التخزين: ملف واحد في Vercel Blob باسم سري. القراءة برابط مباشر (عملية بسيطة)، والكتابة put واحدة لكل دفعة ———
-const DATA_PATH = () => 'd/' + (process.env.DATA_KEY || 'x') + '.json';
-function baseUrl() { const m = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec(process.env.BLOB_READ_WRITE_TOKEN || ''); return m ? `https://${m[1].toLowerCase()}.public.blob.vercel-storage.com` : ''; }
-async function readDoc() {
-  const r = await fetch(baseUrl() + '/' + DATA_PATH() + '?t=' + Date.now(), { cache: 'no-store' });
-  if (r.status === 404 || r.status === 403) return { students: [], settings: {}, records: {} };
-  if (!r.ok) throw new Error('blob_read_' + r.status);
-  const d = await r.json();
-  return { students: Array.isArray(d.students) ? d.students : [], settings: d.settings || {}, records: d.records && typeof d.records === 'object' ? d.records : {} };
+// ——— التخزين: Supabase. الجداول مقفولة عن المفتاح العام، والخادم يكلم دوال تتحقق من DB_KEY ———
+async function rpc(fn, args = {}) {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '') + '/rest/v1/rpc/' + fn;
+  const r = await fetch(url, { method: 'POST', headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: process.env.DB_KEY, ...args }) });
+  if (!r.ok) throw new Error('sb_' + r.status + ' ' + (await r.text()).slice(0, 300));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-async function writeDoc(d) { await put(DATA_PATH(), JSON.stringify(d), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 }); }
+async function readDoc() {
+  const d = await rpc('rwd_read');
+  const settings = ((d.meta || []).find(m => m.k === 'settings') || {}).v || {}, records = {};
+  for (const c of d.cells || []) {
+    const r = records[c.sid] = records[c.sid] || { weeks: {} };
+    const wk = r.weeks[c.w] = r.weeks[c.w] || { ach: [0, 0], att: [0, 0], note: '', hifz: { done: 0 } };
+    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d)$/.exec(c.f); if (m) wk[m[1]][+m[2]] = +c.v || 0; }
+  }
+  return { students: (d.students || []).map(x => ({ id: x.id, name: x.name, order: x.ord, pv: x.pv || 0 })), settings, records };
+}
 // ——— أدوات ———
 function cleanName(v) {
   if (typeof v !== 'string') return null;
@@ -43,7 +48,7 @@ const sessionOk = t => { if (!t || !/^\d{13,}\.[A-Za-z0-9_-]{43}$/.test(t)) retu
 module.exports = async (req, res) => {
   const send = (status, body, extra = {}) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store, max-age=0'); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); for (const [k, v] of Object.entries(extra)) res.setHeader(k, v); res.end(JSON.stringify(body)); };
   try {
-    if (!SECRET() || !process.env.ADMIN_PASSWORD_SHA256 || !process.env.DATA_KEY) return send(500, { error: 'not_configured' });
+    if (!SECRET() || !process.env.ADMIN_PASSWORD_SHA256 || !process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY || !process.env.DB_KEY) return send(500, { error: 'not_configured' });
     const url = new URL(req.url, 'https://x');
     const route = String(url.searchParams.get('route') || url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '');
     if (req.method !== 'GET') {
@@ -99,48 +104,46 @@ module.exports = async (req, res) => {
     if (route === 'parent-link') {
       const i = l.findIndex(x => x.id === b.sid);
       if (typeof b.sid !== 'string' || i < 0) return send(400, { error: 'invalid' });
-      if (b.rotate === true) { l[i].pv = (l[i].pv || 0) + 1; await writeDoc(d); }
+      if (b.rotate === true) { l[i].pv = (l[i].pv || 0) + 1; await rpc('rwd_student_set', { sid: l[i].id, nm: null, npv: l[i].pv }); }
       return send(200, { ok: true, token: parentToken(l[i]) });
     }
     if (route === 'settings') {
       if (!Array.isArray(b.achLabels) || b.achLabels.length !== N_ACH) return send(400, { error: 'invalid' });
       const labels = b.achLabels.map(cleanName); if (labels.some(x => x === null)) return send(400, { error: 'invalid' });
-      d.settings = { achLabels: labels }; await writeDoc(d); return send(200, { ok: true, settings: d.settings });
+      await rpc('rwd_meta_set', { mk: 'settings', mv: { achLabels: labels } }); return send(200, { ok: true, settings: { achLabels: labels } });
     }
     if (route === 'student-add') {
       const names = (Array.isArray(b.names) ? b.names : [b.name]).map(cleanName).filter(Boolean);
       if (!names.length) return send(400, { error: 'invalid' });
       if (l.length + names.length > MAX_STUDENTS) return send(400, { error: 'too_many' });
       let ord = l.reduce((m, x) => Math.max(m, x.order || 0), 0);
-      for (const name of names) l.push({ id: 's' + crypto.randomBytes(5).toString('hex'), name, order: ++ord });
-      await writeDoc(d); return send(200, { ok: true, students: pub(l) });
+      const add = names.map(name => ({ id: 's' + crypto.randomBytes(5).toString('hex'), name, order: ++ord }));
+      await rpc('rwd_students_add', { rows: add.map(x => ({ id: x.id, name: x.name, ord: x.order })) });
+      l.push(...add); return send(200, { ok: true, students: pub(l) });
     }
     if (route === 'student-rename' || route === 'student-delete') {
       const i = l.findIndex(x => x.id === b.sid);
       if (typeof b.sid !== 'string' || i < 0) return send(400, { error: 'invalid' });
-      if (route === 'student-rename') { const name = cleanName(b.name); if (!name) return send(400, { error: 'invalid' }); l[i].name = name; }
-      else { l.splice(i, 1); delete d.records[b.sid]; }
-      await writeDoc(d); return send(200, { ok: true, students: pub(l) });
+      if (route === 'student-rename') { const name = cleanName(b.name); if (!name) return send(400, { error: 'invalid' }); l[i].name = name; await rpc('rwd_student_set', { sid: b.sid, nm: name, npv: null }); }
+      else { l.splice(i, 1); await rpc('rwd_student_del', { sid: b.sid }); }
+      return send(200, { ok: true, students: pub(l) });
     }
     if (route === 'batch') {
       const ops = Array.isArray(b.ops) ? b.ops : null;
       if (!ops || !ops.length || ops.length > 400) return send(400, { error: 'invalid' });
       const ids = new Set(l.map(x => x.id));
       const okW = o => o && ids.has(o.sid) && Number.isInteger(o.w) && o.w >= 1 && o.w <= MAX_WEEK;
-      let n = 0;
+      let n = 0; const rows = {};
       for (const o of ops) {
         if (!okW(o)) continue;
         const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= 3
           : o.t === 'hifz' ? Number.isInteger(o.done) && o.done >= 0 && o.done <= 3
           : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE : false;
         if (!valid) continue;
-        const rec = d.records[o.sid] = d.records[o.sid] || { weeks: {} };
-        rec.weeks = rec.weeks && typeof rec.weeks === 'object' ? rec.weeks : {};
-        const wk = cleanWeek(rec.weeks[o.w]);
-        if (o.t === 'mark') wk[o.k][o.i] = o.v; else if (o.t === 'hifz') wk.hifz = { done: o.done }; else wk.note = o.note;
-        rec.weeks[o.w] = wk; n++;
+        const f = o.t === 'mark' ? o.k + o.i : o.t;
+        rows[o.sid + '|' + o.w + '|' + f] = { sid: o.sid, w: o.w, f, v: o.t === 'mark' ? o.v : o.t === 'hifz' ? o.done : o.note, updated_at: new Date().toISOString() }; n++;
       }
-      if (n) await writeDoc(d);
+      if (n) await rpc('rwd_cells_set', { rows: Object.values(rows).map(({ updated_at, ...x }) => x) });
       return send(200, { ok: true, applied: n });
     }
     return send(404, { error: 'not_found' });
