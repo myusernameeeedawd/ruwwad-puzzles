@@ -376,4 +376,4 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 :root[data-theme=blue]{--bg:#1F2A66;--card:#283580;--ink:#FFFFFF;--mute:#C3CAF0;--line:#3A4890;--box:#5A68B8;--soft:#2E3D8A;--head:#18215A;--yes:#FFCF63;--brand:#FFCF63}
 :root[data-theme=blue] .opt.o1.on,:root[data-theme=blue] .d.y{color:#1F2A66}
 :root[data-theme=blue]{--green:#141C4F}
-:root[data-theme=blue] .hero,:root[data-theme=blue] .sumtop{background:#141C4F}
+:root[data-theme=blue] .hero{background:#141C4F}
