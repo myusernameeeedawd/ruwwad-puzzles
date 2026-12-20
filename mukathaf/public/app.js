@@ -493,7 +493,7 @@ async function makeReport(sid, w) {
   let logo = null; try { logo = await loadImg('logo-cream.png'); } catch (e) {}
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const C = { teal: '#1F2A66', gold: '#FFCF63', cream: '#FFFFFF', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', yes: '#66B598', no: '#E07A5F', soft: '#EEF0FA' };
+  const C = { teal: '#1F2A66', gold: '#FFCF63', cream: '#FFFFFF', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', yes: '#4A5AA8', no: '#E07A5F', soft: '#EEF0FA' };
   const txt = (t, px, y, size, weight, color, align = 'right', dir = 'rtl') => { x.direction = dir; x.textAlign = align; x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.fillText(t, px, y); };
   const num = (t, px, y, size, weight, color, align = 'left') => txt(t, px, y, size, weight, color, align, 'ltr');
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
