@@ -31,3 +31,4 @@
 
 :root[data-theme=dark]{--bg:#0B0D17;--card:#141826}
 :root[data-theme=blue]{--bg:#1F2A66;--card:#283580}
+.mk.l{background:#F2994A;border-color:#F2994A;color:#fff;font-size:12px}

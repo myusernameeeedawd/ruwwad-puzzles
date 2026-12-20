@@ -106,7 +106,7 @@ $('themeBtn').addEventListener('click', () => {
 $('logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) {} showGate(); location.hash = ''; });
 
 // ——— الحسابات ———
-const fix = a => [0,1].map(i => (Array.isArray(a) && [1,2,3].includes(a[i])) ? a[i] : 0);
+const fix = a => [0,1].map(i => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
@@ -121,15 +121,17 @@ const toNum = v => String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨
 // القيم: 0 فاضي، 1 منجز، 2 غير منجز، 3 معذور
 // كل عذر ينقص النسبة 12% (النسبة الأساسية تُحسب من غير خانات العذر)
 const EXC = 12;
-const pct = a => { const n = a.filter(v => v === 1 || v === 2).length, e = a.filter(v => v === 3).length; if (!n && !e) return null; const base = n ? a.filter(v => v === 1).length / n * 100 : 100; return Math.max(0, Math.round(base - EXC * e)); };
+// التأخر (٤) في الحضور: يُحسب حضورًا بنصف الدرجة
+const LATE = 0.5;
+const pct = a => { const n = a.filter(v => v === 1 || v === 2 || v === 4).length, e = a.filter(v => v === 3).length; if (!n && !e) return null; const base = n ? (a.filter(v => v === 1).length + LATE * a.filter(v => v === 4).length) / n * 100 : 100; return Math.max(0, Math.round(base - EXC * e)); };
 // درجة التحفيظ في الالتزام العام: المقدار من المطلوب، وإلا علامة الإنجاز
 const hifzScore = (sid, w) => { const d = weekOf(sid, w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 const stats = (sid, w) => { const k = weekOf(sid, w), a = pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
 const pf = v => v === null || v === undefined ? '—' : v + '%';
-const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : '';
+const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : '';
 const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
-const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${[[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']].map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
+const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${(key === 'att' ? [[1,'✓','حاضر'],[4,'تأخر','متأخر'],[2,'✗','غائب'],[3,'عذر','معذور']] : [[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']]).map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
 function setLocal(sid, w, fn) {
   const rec = records[sid] || { weeks: {} }; rec.weeks = rec.weeks || {};
   const k = weekOf(sid, w); fn(k); rec.weeks[w] = k; records[sid] = rec;
@@ -170,8 +172,8 @@ function toolsPanel() {
   return '';
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
-const cnt = a => a.filter(v => v === 1).length;
-const MARK = { 1: '✓', 2: '✗', 3: 'عذر' };
+const cnt = a => a.filter(v => v === 1 || v === 4).length;
+const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
 }
@@ -280,7 +282,7 @@ function periodWeeks() {
 }
 // تجميع فترة: الإنجاز والحضور من مجموع الخانات، وكل عذر ينقص 12% موزعة على أسابيع الفترة، والتحفيظ متوسط الأسابيع
 function aggregate(sid, weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => weekOf(sid, w)[key].forEach(v => { if (v === 1 || v === 2) n++; if (v === 1) y++; if (v === 3) e++; })); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => weekOf(sid, w)[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += LATE; if (v === 3) e++; })); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(w => hifzScore(sid, w)));
   return { a, t, h, g: mean([a, t, h]) };
 }
@@ -512,9 +514,9 @@ async function makeReport(sid, w) {
   const fit = (t, maxW, size) => { x.font = `400 ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
   const mark = (v, cx, cy) => {
     x.beginPath(); x.arc(cx, cy, 24, 0, Math.PI * 2);
-    if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
+    if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else if (v === 4) { x.fillStyle = '#F2994A'; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
     if (v === 1 || v === 2) { x.font = `700 30px ${F}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'ltr'; x.fillText(v === 1 ? '✓' : '✗', cx, cy + 11); }
-    if (v === 3) { x.font = `700 18px ${F}`; x.fillStyle = '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText('عذر', cx, cy + 7); }
+    if (v === 3 || v === 4) { x.font = `700 ${v === 4 ? 15 : 18}px ${F}`; x.fillStyle = v === 4 ? '#FFFFFF' : '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(v === 4 ? 'تأخر' : 'عذر', cx, cy + 6); }
   };
   // عمود: الإنجاز يمين والحضور يسار
   const CW = (W - 2 * M - 40) / 2;

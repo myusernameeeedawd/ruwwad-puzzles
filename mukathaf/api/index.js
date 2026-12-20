@@ -36,8 +36,8 @@ function cleanName(v) {
   const n = v.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
   return n.length >= 1 && n.length <= 60 ? n : null;
 }
-const fixN = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1, 2, 3].includes(a[i])) ? a[i] : 0);
-const cleanWeek = r => ({ ach: fixN(r && r.ach, N_ACH), att: fixN(r && r.att, N_ATT), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
+const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3].includes(a[i]) || (late && a[i] === 4))) ? a[i] : 0);
+const cleanWeek = r => ({ ach: fixN(r && r.ach, N_ACH), att: fixN(r && r.att, N_ATT, true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
 function readCookie(req, name) { for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); } return null; }
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 const fails = new Map();
@@ -136,7 +136,7 @@ module.exports = async (req, res) => {
       let n = 0; const rows = {};
       for (const o of ops) {
         if (!okW(o)) continue;
-        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= 3
+        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= (o.k === 'att' ? 4 : 3)
           : o.t === 'hifz' ? Number.isInteger(o.done) && o.done >= 0 && o.done <= 3
           : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE : false;
         if (!valid) continue;
