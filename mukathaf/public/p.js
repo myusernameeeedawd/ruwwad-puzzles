@@ -98,7 +98,7 @@ const fail = (title, text) => { app.innerHTML = `<div class="perr"><b>${title}</
 
 app.addEventListener('click', e => { const c = e.target.closest('[data-per]'); if (!c) return; period = c.dataset.per; store.set('rwd-p-period', period); render(); });
 app.addEventListener('change', e => { const t = e.target; if (t.id !== 'pFrom' && t.id !== 'pTo') return; if (t.id === 'pFrom') pFrom = t.value; else pTo = t.value; store.set('rwd-p-from', pFrom); store.set('rwd-p-to', pTo); render(); });
-document.getElementById('themeBtn').addEventListener('click', () => { const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); store.set('rwd-theme', t); });
+document.getElementById('themeBtn').addEventListener('click', () => { const cur = document.documentElement.getAttribute('data-theme'), t = cur === 'light' ? 'blue' : cur === 'blue' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); store.set('rwd-theme', t); });
 
 async function load() {
   const m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{32})\/?$/);

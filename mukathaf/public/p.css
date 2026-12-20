@@ -28,3 +28,6 @@
 .perr{text-align:center;padding:60px 10px}
 .perr b{display:block;font-family:Lalezar,serif;font-weight:400;font-size:26px;margin-bottom:8px}
 @media(max-width:420px){.pdet{grid-template-columns:minmax(0,1fr)}.pname{font-size:30px}}
+
+:root[data-theme=dark]{--bg:#0B0D17;--card:#141826}
+:root[data-theme=blue]{--bg:#1F2A66;--card:#283580}

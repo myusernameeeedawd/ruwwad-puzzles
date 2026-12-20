@@ -100,7 +100,7 @@ $('loginForm').addEventListener('submit', async e => {
   btn.disabled = false;
 });
 $('themeBtn').addEventListener('click', () => {
-  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  const cur = document.documentElement.getAttribute('data-theme'), t = cur === 'light' ? 'blue' : cur === 'blue' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', t); store.set('rwd-theme', t);
 });
 $('logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) {} showGate(); location.hash = ''; });
