@@ -88,7 +88,8 @@ module.exports = async (req, res) => {
       return send(200, { name: st.name, weeks, settings: { achLabels: labelsOf(d) } });
     }
 
-    if (!sessionOk(readCookie(req, COOKIE))) return send(401, { error: 'auth' });
+    // بطلب أبو خالد: الموقع مفتوح بدون كلمة سر
+
 
     if (route === 'logout' && req.method === 'POST') return send(200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0` });
 

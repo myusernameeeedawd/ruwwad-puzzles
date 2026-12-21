@@ -1,7 +1,7 @@
 'use strict';
 // صفحة ولي الأمر: تعرض طالباً واحداً فقط عبر رابطه الخاص، للعرض فقط
 {
-const START = new Date(2026, 11, 19, 12);
+const START = new Date(2026, 11, 15, 12); // الثلاثاء ١٥ ديسمبر: أسابيع من الثلاثاء إلى الاثنين
 const DAY = 864e5;
 const ORD = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون'];
 const MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -9,7 +9,7 @@ const ATT = ['اليوم الأول','اليوم الثاني'];
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); d.setHours(12,0,0,0); return d; };
-const CUR = Math.max(1, Math.floor((today() - START) / (7*DAY)) + 1);
+const CUR = Math.max(1, Math.floor((today() - START + DAY) / (7*DAY)) + 1);
 const wName = w => 'الأسبوع ' + (ORD[w-1] || w);
 const wDates = w => { const a = new Date(START.getTime() + (w-1)*7*DAY), b = new Date(a.getTime() + 6*DAY);
   return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${MON[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]} ${b.getFullYear()}`; };

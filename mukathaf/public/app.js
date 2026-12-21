@@ -1,6 +1,7 @@
 'use strict';
 {
-const START = new Date(2026, 11, 19, 12); // السبت ١٩ ديسمبر ٢٠٢٦ = الأسبوع الأول
+// الأسبوع من الثلاثاء إلى الاثنين. يوم الاثنين (يوم تسجيل الإنجاز) يُعدّ ضمن الأسبوع الجديد، فيظهر ما سُجّل فيه «الأسبوع الماضي».
+const START = new Date(2026, 11, 15, 12); // الثلاثاء ١٥ ديسمبر ٢٠٢٦ = الأسبوع الأول (١٥–٢١)
 const DAY = 864e5;
 const ORD = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون'];
 const MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -11,7 +12,7 @@ const app = $('app'), gate = $('gate'), main = $('main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const today = () => { const d = new Date(); d.setHours(12,0,0,0); return d; };
-let CUR = Math.max(1, Math.floor((today() - START) / (7*DAY)) + 1);
+let CUR = Math.max(1, Math.floor((today() - START + DAY) / (7*DAY)) + 1);
 const wName = w => 'الأسبوع ' + (ORD[w-1] || w);
 const wDates = w => {
   const a = new Date(START.getTime() + (w-1)*7*DAY), b = new Date(a.getTime() + 6*DAY);
@@ -155,7 +156,7 @@ function sorted(list, weeks = [CUR]) {
   return list.slice().sort(by);
 }
 // لوحة المتميزين: تظهر في آخر يوم من الأسبوع (الجمعة) للأسبوع الحالي، وفي باقي الأيام للأسبوع الماضي
-function boardWeek() { const day = Math.floor((today() - START) / DAY) - (CUR - 1) * 7; return day >= 6 ? CUR : CUR - 1; }
+function boardWeek() { const day = Math.floor((today() - START + DAY) / DAY) - (CUR - 1) * 7; return day >= 6 ? CUR : CUR - 1; }
 function topThree(w) {
   return students.map(s => ({ s, g: stats(s.id, w).g ?? 0, h: hifzScore(s.id, w) ?? -1 }))
     .filter(x => x.g > 0 || x.h > 0)
@@ -480,7 +481,7 @@ app.addEventListener('submit', async e => {
 async function refresh() {
   if (!ready || document.hidden || Q.length || qBusy || Object.values(busyNotes).some(Boolean)) return;
   const ae = document.activeElement; if (panel || (ae && (ae.tagName === 'TEXTAREA' || ae.classList.contains('hz')))) return;
-  try { const d = await api('data'); students = d.students || students; records = d.records || records; applySettings(d.settings); CUR = Math.max(1, Math.floor((today() - START) / (7*DAY)) + 1); render(); } catch (e) {}
+  try { const d = await api('data'); students = d.students || students; records = d.records || records; applySettings(d.settings); CUR = Math.max(1, Math.floor((today() - START + DAY) / (7*DAY)) + 1); render(); } catch (e) {}
 }
 setInterval(refresh, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
