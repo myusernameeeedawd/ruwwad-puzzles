@@ -32,11 +32,18 @@ const hDates = w => {
 };
 
 let students = [], records = {}, ready = false, busyNotes = {};
-let settings = { achLabels: ACH.slice() }, panel = null, confirmDel = null, plink = null, confirmRot = false;
+let settings = { achLabels: ACH.slice(), weekCfg: {} }, panel = null, confirmDel = null, plink = null, confirmRot = false;
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let sortMode = store.get('rwd-sort') || 'order';
 let period = store.get('rwd-period') || 'week', pFrom = store.get('rwd-pfrom') || '', pTo = store.get('rwd-pto') || '';
-const applySettings = st => { if (st && Array.isArray(st.achLabels) && st.achLabels.length === 2) settings.achLabels = st.achLabels.map(String); };
+const applySettings = st => { if (!st) return; if (Array.isArray(st.achLabels) && st.achLabels.length) settings.achLabels = st.achLabels.map(String); if (st.weekCfg && typeof st.weekCfg === 'object') settings.weekCfg = st.weekCfg; };
+// ——— عدد المقررات وأيام الدوام لكل أسبوع: الأسبوع بلا إعداد يأخذ إعداد آخر أسبوع قبله، والبداية مقرّران ويومان ———
+const MAXA = 10, MAXT = 7;
+const ORDF = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const cfgOf = w => { let c = { ach: 2, att: 2 }; const keys = Object.keys(settings.weekCfg || {}).map(Number).filter(k => k <= w).sort((a, b) => a - b); for (const k of keys) { const v = settings.weekCfg[k]; c = { ach: Math.min(MAXA, Math.max(1, +v.ach || 2)), att: Math.min(MAXT, Math.max(1, +v.att || 2)) }; } return c; };
+const achName = i => settings.achLabels[i] || 'المقرر ' + ORDF[i];
+const achL = w => Array.from({ length: cfgOf(w).ach }, (_, i) => achName(i));
+const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
 
 // ——— الاتصال بالخادم ———
 async function api(path, data) {
@@ -107,12 +114,12 @@ $('themeBtn').addEventListener('click', () => {
 $('logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) {} showGate(); location.hash = ''; });
 
 // ——— الحسابات ———
-const fix = a => [0,1].map(i => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
+const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}; return { ach: fix(r.ach), att: fix(r.att), note: typeof r.note === 'string' ? r.note : '', hifz: hz(r.hifz) }; };
+const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', hifz: hz(r.hifz) }; };
 const hifzPct = () => null;
 const hifzText = () => '';
 const typeOf = () => '';
@@ -169,7 +176,12 @@ function board() {
 }
 function toolsPanel() {
   if (panel === 'add') return `<form class="panel" id="addForm"><label for="newName">اسم الطالب الجديد <small>(تقدر تحط أكثر من اسم، كل اسم بسطر)</small></label><div class="prow"><textarea id="newName" rows="3" maxlength="4000" autocomplete="off" required></textarea><button class="btn pri" type="submit">إضافة</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`;
-  if (panel === 'labels') return `<form class="panel" id="labelsForm"><label>أسماء المقررات</label>${settings.achLabels.map((l, i) => `<input class="lbl" data-i="${i}" maxlength="60" value="${esc(l)}" aria-label="المقرر ${i+1}" required>`).join('')}<div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`;
+  if (panel === 'labels') { const mx = Math.max(2, ...Object.values(settings.weekCfg || {}).map(v => +v.ach || 2), cfgOf(CUR).ach); return `<form class="panel" id="labelsForm"><label>أسماء المقررات</label>${Array.from({ length: mx }, (_, i) => achName(i)).map((l, i) => `<input class="lbl" data-i="${i}" maxlength="60" value="${esc(l)}" required>`).join('')}<div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
+  if (panel === 'wcfg') { const opts = Array.from({ length: CUR + 1 }, (_, i) => i + 1); const c = cfgOf(cfgW); return `<form class="panel" id="wcfgForm"><label for="cfgW">إعدادات الأسبوع</label><select id="cfgW">${opts.map(w => `<option value="${w}"${w === cfgW ? ' selected' : ''}>${wName(w)} (${wDates(w)})</option>`).join('')}</select>
+    <div class="steps"><div class="step"><span>عدد المقررات</span><span class="stp"><button type="button" class="btn" data-st="ach" data-d="-1">−</button><b id="stA">${c.ach}</b><button type="button" class="btn" data-st="ach" data-d="1">+</button></span></div>
+    <div class="step"><span>عدد أيام الدوام</span><span class="stp"><button type="button" class="btn" data-st="att" data-d="-1">−</button><b id="stT">${c.att}</b><button type="button" class="btn" data-st="att" data-d="1">+</button></span></div></div>
+    <p class="hint">التغيير يسري على هذا الأسبوع وكل الأسابيع اللي بعده لين تغيّره مرة ثانية. لو نقّصت العدد ما تنحذف العلامات القديمة.</p>
+    <div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
   return '';
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
@@ -184,13 +196,13 @@ function sCard(s, weeks) {
   const ag = aggregate(s.id, weeks);
   const sum = key => weeks.reduce((n, w) => n + cnt(weekOf(s.id, w)[key]), 0);
   const hdn = weeks.reduce((n, w) => n + (weekOf(s.id, w).hifz.done === 1 ? 1 : 0), 0);
-  const n = weeks.length, ca = sum('ach'), ct = sum('att');
+  const n = weeks.length, ca = sum('ach'), ct = sum('att'), TA = weeks.reduce((x, w) => x + cfgOf(w).ach, 0), TT = weeks.reduce((x, w) => x + cfgOf(w).att, 0);
   const hchip = one ? (MARK[weekOf(s.id, w0).hifz.done] || '—') : hdn + '/' + n;
   return `<a class="sc" href="#${esc(s.id)}"><span class="scn">${esc(s.name)}</span>
-    ${mrow('إنجاز', ca + '/' + 2 * n, ag.a, 'k-a')}
-    ${mrow('حضور', ct + '/' + 2 * n, ag.t, 'k-t')}
+    ${mrow('إنجاز', ca + '/' + TA, ag.a, 'k-a')}
+    ${mrow('حضور', ct + '/' + TT, ag.t, 'k-t')}
     ${mrow('تحفيظ', hchip, ag.h, 'k-h')}
-    ${mrow('الإجمالي', (ca + ct + hdn) + '/' + 5 * n, ag.g, 'k-g ' + LV(ag.g))}</a>`;
+    ${mrow('الإجمالي', (ca + ct + hdn) + '/' + (TA + TT + n), ag.g, 'k-g ' + LV(ag.g))}</a>`;
 }
 function hero(weeks) {
   const all = students.map(s => aggregate(s.id, weeks)), avg = k => mean(all.map(x => x[k]));
@@ -230,7 +242,8 @@ function home() {
       ${students.length ? `<input class="search" id="q" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}
       <select id="sort" aria-label="الترتيب">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === sortMode ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button class="btn pri" type="button" data-act="add">+ طالب</button>
-      <button class="btn" type="button" data-act="labels">المقررات</button>
+      <button class="btn" type="button" data-act="labels">أسماء المقررات</button>
+      <button class="btn" type="button" data-act="wcfg">إعدادات الأسبوع</button>
     </div>
     ${toolsPanel()}
     ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>'
@@ -244,8 +257,8 @@ function weekCard(sid, w) {
   }).join('');
   return `<div class="card">
     <div class="wk">
-      <div class="col"><h3>الإنجاز</h3>${items(settings.achLabels.map(esc),'ach')}<div class="sub"><span>نسبة الانضباط</span><b>${pf(st.a)}</b></div><div class="bar"><i data-p="${st.a ?? 0}"></i></div></div>
-      <div class="col"><h3>الحضور</h3>${items(ATT,'att')}<div class="sub"><span>نسبة الحضور</span><b>${pf(st.t)}</b></div><div class="bar"><i data-p="${st.t ?? 0}"></i></div></div>
+      <div class="col"><h3>الإنجاز</h3>${items(achL(w).map(esc),'ach')}<div class="sub"><span>نسبة الانضباط</span><b>${pf(st.a)}</b></div><div class="bar"><i data-p="${st.a ?? 0}"></i></div></div>
+      <div class="col"><h3>الحضور</h3>${items(attL(w),'att')}<div class="sub"><span>نسبة الحضور</span><b>${pf(st.t)}</b></div><div class="bar"><i data-p="${st.t ?? 0}"></i></div></div>
     </div>
     ${hifzBlock(sid, w)}
     <div class="total"><span>نسبة الالتزام العامة<small>الإنجاز والحضور والتحفيظ</small></span><b>${pf(st.g)}</b></div>
@@ -335,20 +348,21 @@ function student(s) {
 let pendingRender = false;
 
 // ——— صفحات إضافية: شريط التنقل، والحضور والغياب السريع، والملخص ———
-let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = store.get('rwd-attday') === '1' ? 1 : 0, sumWk = store.get('rwd-sumwk') === 'last' ? 'last' : 'cur';
+let cfgW = 1, cfgDraft = { ach: 2, att: 2 };
+let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = Math.max(0, parseInt(store.get('rwd-attday'), 10) || 0), sumWk = store.get('rwd-sumwk') === 'last' ? 'last' : 'cur';
 const wkOf = k => k === 'last' && CUR > 1 ? CUR - 1 : CUR;
 const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const wkChips = (attr, val) => `<div class="chips" role="group" aria-label="الأسبوع"><button type="button" class="chip${val === 'cur' ? ' on' : ''}" ${attr}="cur">هذا الأسبوع</button>${CUR > 1 ? `<button type="button" class="chip${val === 'last' ? ' on' : ''}" ${attr}="last">الأسبوع الماضي</button>` : ''}</div>`;
 const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [2, 'لم يحضر'], [3, 'معذور']];
 const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']];
-let achWk = store.get('rwd-achwk') === 'last' ? 'last' : 'cur', achI = store.get('rwd-achi') === '1' ? 1 : 0;
+let achWk = store.get('rwd-achwk') === 'last' ? 'last' : 'cur', achI = Math.max(0, parseInt(store.get('rwd-achi'), 10) || 0);
 function achPage() {
-  const w = wkOf(achWk), d = achI, q = ($('aq')?.value || '').trim();
+  const w = wkOf(achWk), d = Math.min(achI, cfgOf(wkOf(achWk)).ach - 1), q = ($('aq')?.value || '').trim();
   const vals = students.map(s => weekOf(s.id, w).ach[d]), c = v => vals.filter(x => x === v).length;
   const list = students.filter(s => !q || String(s.name).includes(q));
   return `${nav('ach')}<div class="weekbar"><h2>الإنجاز</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
     ${wkChips('data-hw', achWk)}
-    <div class="chips" role="group" aria-label="المقرر">${settings.achLabels.map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-hi="${i}">${esc(t)}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="المقرر">${achL(w).map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-hi="${i}">${esc(t)}</button>`).join('')}</div>
     <div class="attsum"><span class="as y"><b>${c(1)}</b>أنجز</span><span class="as n"><b>${c(2)}</b>لم ينجز</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
     <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}</div>
     ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).ach[d];
@@ -356,12 +370,12 @@ function achPage() {
     <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
 }
 function attPage() {
-  const w = wkOf(attWk), d = attDay, q = ($('aq')?.value || '').trim();
+  const w = wkOf(attWk), d = Math.min(attDay, cfgOf(wkOf(attWk)).att - 1), q = ($('aq')?.value || '').trim();
   const vals = students.map(s => weekOf(s.id, w).att[d]), c = v => vals.filter(x => x === v).length;
   const list = students.filter(s => !q || String(s.name).includes(q));
   return `${nav('att')}<div class="weekbar"><h2>الحضور والغياب</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
     ${wkChips('data-aw', attWk)}
-    <div class="chips" role="group" aria-label="اليوم">${ATT.map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-ad="${i}">${t}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="اليوم">${attL(w).map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-ad="${i}">${t}</button>`).join('')}</div>
     <div class="attsum"><span class="as y"><b>${c(1)}</b>حضر</span><span class="as l"><b>${c(4)}</b>متأخر</span><span class="as n"><b>${c(2)}</b>لم يحضر</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
     <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}${c(0) ? `<button class="btn pri" type="button" data-act="allpresent">اجعل الباقين «حضر» (${c(0)})</button>` : ''}</div>
     ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).att[d];
@@ -372,7 +386,7 @@ function sumPage() {
   const w = wkOf(sumWk), N = students.length, wk = students.map(s => ({ s, k: weekOf(s.id, w) }));
   const row = (label, n, cls) => `<div class="srow ${cls || ''}"><span>${label}</span><b>${n}<small> من ${N}</small></b></div>`;
   const big = (n, label) => `<div class="sbig"><b>${n}<small>/${N}</small></b><span>${label}</span></div>`;
-  const attCard = ATT.map((t, i) => { const v = wk.map(x => x.k.att[i]), c = x => v.filter(y => y === x).length;
+  const attCard = attL(w).map((t, i) => { const v = wk.map(x => x.k.att[i]), c = x => v.filter(y => y === x).length;
     return `<div class="scard"><h3>الحضور · ${t}</h3>${big(c(1) + c(4), 'حضروا')}${row('حضر في الوقت', c(1), 'y')}${row('متأخر', c(4), 'l')}${row('لم يحضر', c(2), 'n')}${row('معذور', c(3), 'e')}${c(0) ? row('بدون تسجيل', c(0), 'u') : ''}</div>`; }).join('');
   const full = wk.filter(x => x.k.ach.every(v => v === 1)).length;
   const exA = wk.filter(x => !x.k.ach.every(v => v === 1) && x.k.ach.includes(3)).length;
@@ -407,6 +421,8 @@ function render() {
 app.addEventListener('click', async e => {
   const per = e.target.closest('[data-per]');
   if (per) { period = per.dataset.per; store.set('rwd-period', period); render(); return; }
+  const stb = e.target.closest('[data-st]');
+  if (stb) { const k = stb.dataset.st, mx = k === 'ach' ? MAXA : MAXT; cfgDraft[k] = Math.min(mx, Math.max(1, cfgDraft[k] + +stb.dataset.d)); const el = $(k === 'ach' ? 'stA' : 'stT'); if (el) el.textContent = cfgDraft[k]; return; }
   const aw = e.target.closest('[data-aw]'); if (aw) { attWk = aw.dataset.aw; store.set('rwd-attwk', attWk); render(); return; }
   const ad = e.target.closest('[data-ad]'); if (ad) { attDay = +ad.dataset.ad; store.set('rwd-attday', String(attDay)); render(); return; }
   const hw = e.target.closest('[data-hw]'); if (hw) { achWk = hw.dataset.hw; store.set('rwd-achwk', achWk); render(); return; }
@@ -479,6 +495,7 @@ app.addEventListener('focusout', e => { if ((e.target.tagName === 'TEXTAREA' || 
 addEventListener('hashchange', () => { panel = null; confirmDel = null; plink = null; confirmRot = false; render(); scrollTo(0, 0); });
 app.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'cfgW') { cfgW = +t.value; const c = cfgOf(cfgW); cfgDraft = { ach: c.ach, att: c.att }; $('stA').textContent = c.ach; $('stT').textContent = c.att; return; }
   if (t.id === 'sort') { sortMode = t.value; store.set('rwd-sort', sortMode); render(); return; }
   if (t.classList.contains('hzType')) {
     const sid = t.dataset.sid, w = +t.dataset.w, before = weekOf(sid, w).hifz.type;
@@ -492,11 +509,12 @@ app.addEventListener('change', e => {
 
 async function doAct(a, el) {
   if (a === 'allpresent') {
-    const w = wkOf(attWk), d = attDay; let n = 0;
+    const w = wkOf(attWk), d = Math.min(attDay, cfgOf(w).att - 1); let n = 0;
     students.forEach(s => { if (!weekOf(s.id, w).att[d]) { setLocal(s.id, w, wk => { wk.att[d] = 1; }); enqueue({ t: 'mark', sid: s.id, w, k: 'att', i: d, v: 1 }); n++; } });
     render(); toast('تم تسجيل ' + n + ' «حضر»'); return;
   }
-  if (a === 'add' || a === 'labels' || a === 'rename') { panel = panel === a ? null : a; render(); setTimeout(() => app.querySelector('.panel input')?.focus(), 30); return; }
+  if (a === 'wcfg') { cfgW = CUR; const c = cfgOf(CUR); cfgDraft = { ach: c.ach, att: c.att }; }
+  if (a === 'add' || a === 'labels' || a === 'rename' || a === 'wcfg') { panel = panel === a ? null : a; render(); setTimeout(() => app.querySelector('.panel input')?.focus(), 30); return; }
   if (a === 'close') { panel = null; document.activeElement?.blur?.(); render(); return; }
   if (a === 'delete') {
     const sid = el.dataset.sid;
@@ -534,6 +552,8 @@ app.addEventListener('submit', async e => {
       const achLabels = [...f.querySelectorAll('.lbl')].map(i => i.value.trim());
       if (achLabels.some(x => !x)) return;
       const d = await api('settings', { achLabels }); applySettings(d.settings); toast('تم حفظ أسماء المقررات');
+    } else if (f.id === 'wcfgForm') {
+      const d = await api('week-cfg', { w: cfgW, ach: cfgDraft.ach, att: cfgDraft.att }); applySettings(d.settings); toast('تم حفظ إعدادات ' + wName(cfgW));
     } else if (f.id === 'renameForm') {
       const name = $('rnName').value.trim(); if (!name) return;
       const d = await api('student-rename', { sid: f.dataset.sid, name }); students = d.students; toast('تم تعديل الاسم');
@@ -588,18 +608,18 @@ async function makeReport(sid, w) {
   // عمود: الإنجاز يمين والحضور يسار
   const CW = (W - 2 * M - 40) / 2;
   const column = (title, labels, vals, pctLabel, pctVal, right, top) => {
-    let yy = top; const L = right - CW;
+    let yy = top; const L = right - CW, RH = labels.length > 5 ? 50 : 64;
     x.fillStyle = C.soft; x.fillRect(L, yy, CW, 62);
     txt(title, right - 22, yy + 43, 32, 700, C.teal); yy += 62;
     labels.forEach((l, i) => {
-      yy += 64; txt(fit(l, CW - 110, 30), right - 22, yy, 30, 400, C.ink); mark(vals[i], L + 44, yy - 10);
+      yy += RH; txt(fit(l, CW - 110, 30), right - 22, yy, 30, 400, C.ink); mark(vals[i], L + 44, yy - 10);
       x.fillStyle = C.line; x.fillRect(L, yy + 24, CW, 2);
     });
     yy += 72; txt(pctLabel, right - 22, yy, 28, 400, C.mute); num(pf(pctVal), L + 22, yy, 34, 700, C.ink);
     return yy + 40;
   };
-  const yA = column('الإنجاز', settings.achLabels, k.ach, 'نسبة الانضباط', st.a, W - M, y);
-  const yB = column('الحضور', ATT, k.att, 'نسبة الحضور', st.t, M + CW, y);
+  const yA = column('الإنجاز', achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
+  const yB = column('الحضور', attL(w), k.att, 'نسبة الحضور', st.t, M + CW, y);
   y = Math.max(yA, yB) + 10;
   // التحفيظ: صف واحد بعرض الصفحة
   x.fillStyle = C.soft; x.fillRect(M, y, W - 2 * M, 62); txt('التحفيظ', W - M - 22, y + 43, 32, 700, C.teal); y += 62;

@@ -417,3 +417,9 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 .tabsnav{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
 .tabsnav .tn{white-space:normal;padding:9px 4px;font-size:14px;line-height:1.3;display:flex;align-items:center;justify-content:center}
 @media(max-width:400px){.tabsnav .tn{font-size:13px}}
+.steps{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.step{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}
+.stp{display:flex;align-items:center;gap:10px}
+.stp .btn{width:44px;height:44px;padding:0;font-size:22px}
+.stp b{min-width:28px;text-align:center;font-size:22px;font-family:Lalezar,serif;font-weight:400}
+.panel select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--box);border-radius:10px;background:var(--bg);color:var(--ink)}

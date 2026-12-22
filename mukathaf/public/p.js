@@ -21,12 +21,16 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 // ——— نفس حسابات صفحة المشرفين ———
-let name = '', weeksData = {}, achLabels = ['المقرر الأول','المقرر الثاني'];
-const fix = a => [0,1].map(i => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
+let name = '', weeksData = {}, achLabels = ['المقرر الأول','المقرر الثاني'], weekCfg = {};
+const ORDF = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const cfgOf = w => { let c = { ach: 2, att: 2 }; Object.keys(weekCfg).map(Number).filter(k => k <= w).sort((a, b) => a - b).forEach(k => { c = { ach: +weekCfg[k].ach || 2, att: +weekCfg[k].att || 2 }; }); return c; };
+const achL = w => Array.from({ length: cfgOf(w).ach }, (_, i) => achLabels[i] || 'المقرر ' + ORDF[i]);
+const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
+const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = w => { const r = weeksData[w] || {}; return { ach: fix(r.ach), att: fix(r.att), hifz: hz(r.hifz) }; };
+const weekOf = w => { const r = weeksData[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), hifz: hz(r.hifz) }; };
 const typeOf = () => '';
 const EXC = 12;
 const hifzScore = w => { const d = weekOf(w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
@@ -66,8 +70,8 @@ function weekCard(w) {
   const item = (l, v) => `<div class="pit"><span>${esc(l)}</span><span class="mk ${MC[v] || ''}">${MARK[v] || '—'}</span></div>`;
   const tot = cnt(k.ach) + cnt(k.att) + (hd === 1 ? 1 : 0), pg = pages(w);
   return `<section class="pweek"><h3>${wName(w)}${w === CUR ? ' <small class="pkick">(الأسبوع الحالي)</small>' : ''}</h3><p class="dts">${wDates(w)} · ${hDates(w)}</p>
-    <div class="pbars">${mrow('إنجاز', cnt(k.ach) + '/2', ag.a, 'k-a')}${mrow('حضور', cnt(k.att) + '/2', ag.t, 'k-t')}${mrow('تحفيظ', MARK[hd] || '—', ag.h, 'k-h')}${mrow('الإجمالي', tot + '/5', ag.g, 'k-g ' + LV(ag.g))}</div>
-    <div class="pdet"><div><h4>الإنجاز</h4>${achLabels.map((l, i) => item(l, k.ach[i])).join('')}</div><div><h4>الحضور</h4>${ATT.map((l, i) => item(l, k.att[i])).join('')}</div>
+    <div class="pbars">${mrow('إنجاز', cnt(k.ach) + '/' + k.ach.length, ag.a, 'k-a')}${mrow('حضور', cnt(k.att) + '/' + k.att.length, ag.t, 'k-t')}${mrow('تحفيظ', MARK[hd] || '—', ag.h, 'k-h')}${mrow('الإجمالي', tot + '/5', ag.g, 'k-g ' + LV(ag.g))}</div>
+    <div class="pdet"><div><h4>الإنجاز</h4>${achL(w).map((l, i) => item(l, k.ach[i])).join('')}</div><div><h4>الحضور</h4>${attL(w).map((l, i) => item(l, k.att[i])).join('')}</div>
     <div class="phz"><div class="pit"><span><b>التحفيظ</b></span><span class="mk ${MC[hd] || ''}">${MARK[hd] || '—'}</span></div>${pg ? `<div class="pg">${pg}</div>` : ''}</div></div>
   </section>`;
 }
@@ -84,7 +88,7 @@ function view() {
     const trend = n > 1 ? `<section class="trend"><h3 class="h">المسيرة أسبوعاً بأسبوع</h3><div class="tbars">${weeks.slice().reverse().map(w => { const g = aggregate([w]).g; return `<div class="tb"><b>${pf(g)}</b><i class="${LV(g)}" data-h="${g ?? 0}"></i><small>${w}</small></div>`; }).join('')}</div></section>` : '';
     body = `<p class="pspan">${span}</p>
       <div class="bento"><div class="hero"><small>نسبة الالتزام العامة</small><b>${pf(ag.g)}</b><small>${PERIODS[period]}</small></div>
-      <div class="tiles"><div class="tile t2"><b>${pf(ag.a)}</b><small>الإنجاز</small><i>${sum('ach')} من ${2 * n}</i></div><div class="tile t1"><b>${pf(ag.t)}</b><small>الحضور</small><i>${sum('att')} من ${2 * n}</i></div><div class="tile t3"><b>${pf(ag.h)}</b><small>التحفيظ</small><i>${hdn} من ${n}</i></div></div></div>
+      <div class="tiles"><div class="tile t2"><b>${pf(ag.a)}</b><small>الإنجاز</small><i>${sum('ach')} من ${weeks.reduce((x, w) => x + cfgOf(w).ach, 0)}</i></div><div class="tile t1"><b>${pf(ag.t)}</b><small>الحضور</small><i>${sum('att')} من ${weeks.reduce((x, w) => x + cfgOf(w).att, 0)}</i></div><div class="tile t3"><b>${pf(ag.h)}</b><small>التحفيظ</small><i>${hdn} من ${n}</i></div></div></div>
       ${trend}${weeks.map(weekCard).join('')}`;
   }
   return `<h2 class="pname">${esc(name)}</h2><p class="pkick">متابعة الإنجاز والحضور والتحفيظ</p>${chips}${body}`;
@@ -110,7 +114,8 @@ async function load() {
     if (!r.ok) throw 0;
     const d = await r.json();
     name = d.name || ''; weeksData = d.weeks && typeof d.weeks === 'object' ? d.weeks : {};
-    if (d.settings && Array.isArray(d.settings.achLabels) && d.settings.achLabels.length === 2) achLabels = d.settings.achLabels.map(String);
+    if (d.settings && Array.isArray(d.settings.achLabels) && d.settings.achLabels.length) achLabels = d.settings.achLabels.map(String);
+    if (d.settings && d.settings.weekCfg && typeof d.settings.weekCfg === 'object') weekCfg = d.settings.weekCfg;
     document.title = 'رواد المسار المكثف · ' + name;
     render();
   } catch (e) { fail('تعذّر التحميل', 'تأكد من الإنترنت وحاول مرة ثانية.'); }

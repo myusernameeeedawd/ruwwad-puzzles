@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const COOKIE = '__Host-rwd';
 const SESSION_TTL = 12 * 60 * 60 * 1000;
 const MAX_BODY = 64 * 1024, MAX_NOTE = 3000, MAX_WEEK = 520, MAX_STUDENTS = 200;
-const N_ACH = 2, N_ATT = 2;
+const N_ACH = 10, N_ATT = 7; // الحد الأعلى للمقررات وأيام الدوام في الأسبوع
 const DEFAULT_LABELS = ['المقرر الأول', 'المقرر الثاني'];
 const SECRET = () => process.env.SESSION_SECRET || '';
 
@@ -26,7 +26,7 @@ async function readDoc() {
   for (const c of d.cells || []) {
     const r = records[c.sid] = records[c.sid] || { weeks: {} };
     const wk = r.weeks[c.w] = r.weeks[c.w] || { ach: [0, 0], att: [0, 0], note: '', hifz: { done: 0 } };
-    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d)$/.exec(c.f); if (m) wk[m[1]][+m[2]] = +c.v || 0; }
+    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d{1,2})$/.exec(c.f); if (m) { const arr = wk[m[1]], i = +m[2]; while (arr.length <= i) arr.push(0); arr[i] = +c.v || 0; } }
   }
   return { students: (d.students || []).map(x => ({ id: x.id, name: x.name, order: x.ord, pv: x.pv || 0 })), settings, records };
 }
@@ -37,7 +37,8 @@ function cleanName(v) {
   return n.length >= 1 && n.length <= 60 ? n : null;
 }
 const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3].includes(a[i]) || (late && a[i] === 4))) ? a[i] : 0);
-const cleanWeek = r => ({ ach: fixN(r && r.ach, N_ACH), att: fixN(r && r.att, N_ATT, true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
+const lenOf = (a, max) => Math.min(max, Math.max(2, Array.isArray(a) ? a.length : 0));
+const cleanWeek = r => ({ ach: fixN(r && r.ach, lenOf(r && r.ach, N_ACH)), att: fixN(r && r.att, lenOf(r && r.att, N_ATT), true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
 function readCookie(req, name) { for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); } return null; }
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 const fails = new Map();
@@ -61,7 +62,9 @@ module.exports = async (req, res) => {
       b = req.body; if (typeof b === 'string') { if (b.length > MAX_BODY) return send(413, { error: 'too_big' }); try { b = JSON.parse(b); } catch (e) { return send(400, { error: 'bad_request' }); } }
       if (!b || typeof b !== 'object' || Array.isArray(b) || JSON.stringify(b).length > MAX_BODY) return send(400, { error: 'bad_request' });
     }
-    const labelsOf = d => Array.isArray(d.settings && d.settings.achLabels) && d.settings.achLabels.length === N_ACH ? d.settings.achLabels.map(String) : DEFAULT_LABELS.slice();
+    const labelsOf = d => Array.isArray(d.settings && d.settings.achLabels) && d.settings.achLabels.length >= 1 ? d.settings.achLabels.slice(0, N_ACH).map(String) : DEFAULT_LABELS.slice();
+    const cfgsOf = d => { const o = {}, c = (d.settings && d.settings.weekCfg) || {}; for (const [w, v] of Object.entries(c)) if (/^\d{1,3}$/.test(w) && v) o[w] = { ach: Math.min(N_ACH, Math.max(1, +v.ach || 2)), att: Math.min(N_ATT, Math.max(1, +v.att || 2)) }; return o; };
+    const pubSettings = d => ({ achLabels: labelsOf(d), weekCfg: cfgsOf(d) });
     const pub = l => l.map(({ pv, ...x }) => x);
 
     if (route === 'health' && req.method === 'GET') { const d = await readDoc(); return send(200, { ok: true, students: d.students.length }); }
@@ -85,7 +88,7 @@ module.exports = async (req, res) => {
       if (!st) { await sleep(300 + Math.random() * 300); return send(404, { error: 'not_found' }); }
       const rec = d.records[st.id] || { weeks: {} }, weeks = {};
       for (const [w, v] of Object.entries(rec.weeks || {})) { const c = cleanWeek(v); delete c.note; weeks[w] = c; }
-      return send(200, { name: st.name, weeks, settings: { achLabels: labelsOf(d) } });
+      return send(200, { name: st.name, weeks, settings: pubSettings(d) });
     }
 
     // بطلب أبو خالد: الموقع مفتوح بدون كلمة سر
@@ -96,7 +99,7 @@ module.exports = async (req, res) => {
     if (route === 'data' && req.method === 'GET') {
       const d = await readDoc(), ids = new Set(d.students.map(x => x.id)), records = {};
       for (const [id, v] of Object.entries(d.records)) if (ids.has(id) && v) records[id] = v;
-      return send(200, { students: pub(d.students), records, settings: { achLabels: labelsOf(d) } });
+      return send(200, { students: pub(d.students), records, settings: pubSettings(d) });
     }
 
     if (req.method !== 'POST') return send(404, { error: 'not_found' });
@@ -109,9 +112,16 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, token: parentToken(l[i]) });
     }
     if (route === 'settings') {
-      if (!Array.isArray(b.achLabels) || b.achLabels.length !== N_ACH) return send(400, { error: 'invalid' });
+      if (!Array.isArray(b.achLabels) || b.achLabels.length < 1 || b.achLabels.length > N_ACH) return send(400, { error: 'invalid' });
       const labels = b.achLabels.map(cleanName); if (labels.some(x => x === null)) return send(400, { error: 'invalid' });
-      await rpc('rwd_meta_set', { mk: 'settings', mv: { achLabels: labels } }); return send(200, { ok: true, settings: { achLabels: labels } });
+      const mv = { achLabels: labels, weekCfg: cfgsOf(d) };
+      await rpc('rwd_meta_set', { mk: 'settings', mv }); return send(200, { ok: true, settings: mv });
+    }
+    if (route === 'week-cfg') {
+      if (!(Number.isInteger(b.w) && b.w >= 1 && b.w <= MAX_WEEK && Number.isInteger(b.ach) && b.ach >= 1 && b.ach <= N_ACH && Number.isInteger(b.att) && b.att >= 1 && b.att <= N_ATT)) return send(400, { error: 'invalid' });
+      const wc = cfgsOf(d); wc[b.w] = { ach: b.ach, att: b.att };
+      const mv = { achLabels: labelsOf(d), weekCfg: wc };
+      await rpc('rwd_meta_set', { mk: 'settings', mv }); return send(200, { ok: true, settings: mv });
     }
     if (route === 'student-add') {
       const names = (Array.isArray(b.names) ? b.names : [b.name]).map(cleanName).filter(Boolean);
