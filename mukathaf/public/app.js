@@ -333,6 +333,62 @@ function student(s) {
     </div>`;
 }
 let pendingRender = false;
+
+// ——— صفحات إضافية: شريط التنقل، والحضور والغياب السريع، والملخص ———
+let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = store.get('rwd-attday') === '1' ? 1 : 0, sumWk = store.get('rwd-sumwk') === 'last' ? 'last' : 'cur';
+const wkOf = k => k === 'last' && CUR > 1 ? CUR - 1 : CUR;
+const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+const wkChips = (attr, val) => `<div class="chips" role="group" aria-label="الأسبوع"><button type="button" class="chip${val === 'cur' ? ' on' : ''}" ${attr}="cur">هذا الأسبوع</button>${CUR > 1 ? `<button type="button" class="chip${val === 'last' ? ' on' : ''}" ${attr}="last">الأسبوع الماضي</button>` : ''}</div>`;
+const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [2, 'لم يحضر'], [3, 'معذور']];
+const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']];
+let achWk = store.get('rwd-achwk') === 'last' ? 'last' : 'cur', achI = store.get('rwd-achi') === '1' ? 1 : 0;
+function achPage() {
+  const w = wkOf(achWk), d = achI, q = ($('aq')?.value || '').trim();
+  const vals = students.map(s => weekOf(s.id, w).ach[d]), c = v => vals.filter(x => x === v).length;
+  const list = students.filter(s => !q || String(s.name).includes(q));
+  return `${nav('ach')}<div class="weekbar"><h2>الإنجاز</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
+    ${wkChips('data-hw', achWk)}
+    <div class="chips" role="group" aria-label="المقرر">${settings.achLabels.map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-hi="${i}">${esc(t)}</button>`).join('')}</div>
+    <div class="attsum"><span class="as y"><b>${c(1)}</b>أنجز</span><span class="as n"><b>${c(2)}</b>لم ينجز</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
+    <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}</div>
+    ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).ach[d];
+      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg a3" role="group" aria-label="إنجاز ${esc(s.name)}">${ACH_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="ach" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
+    <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
+}
+function attPage() {
+  const w = wkOf(attWk), d = attDay, q = ($('aq')?.value || '').trim();
+  const vals = students.map(s => weekOf(s.id, w).att[d]), c = v => vals.filter(x => x === v).length;
+  const list = students.filter(s => !q || String(s.name).includes(q));
+  return `${nav('att')}<div class="weekbar"><h2>الحضور والغياب</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
+    ${wkChips('data-aw', attWk)}
+    <div class="chips" role="group" aria-label="اليوم">${ATT.map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-ad="${i}">${t}</button>`).join('')}</div>
+    <div class="attsum"><span class="as y"><b>${c(1)}</b>حضر</span><span class="as l"><b>${c(4)}</b>متأخر</span><span class="as n"><b>${c(2)}</b>لم يحضر</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
+    <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}${c(0) ? `<button class="btn pri" type="button" data-act="allpresent">اجعل الباقين «حضر» (${c(0)})</button>` : ''}</div>
+    ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).att[d];
+      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg" role="group" aria-label="حضور ${esc(s.name)}">${ATT_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="att" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
+    <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
+}
+function sumPage() {
+  const w = wkOf(sumWk), N = students.length, wk = students.map(s => ({ s, k: weekOf(s.id, w) }));
+  const row = (label, n, cls) => `<div class="srow ${cls || ''}"><span>${label}</span><b>${n}<small> من ${N}</small></b></div>`;
+  const big = (n, label) => `<div class="sbig"><b>${n}<small>/${N}</small></b><span>${label}</span></div>`;
+  const attCard = ATT.map((t, i) => { const v = wk.map(x => x.k.att[i]), c = x => v.filter(y => y === x).length;
+    return `<div class="scard"><h3>الحضور · ${t}</h3>${big(c(1) + c(4), 'حضروا')}${row('حضر في الوقت', c(1), 'y')}${row('متأخر', c(4), 'l')}${row('لم يحضر', c(2), 'n')}${row('معذور', c(3), 'e')}${c(0) ? row('بدون تسجيل', c(0), 'u') : ''}</div>`; }).join('');
+  const full = wk.filter(x => x.k.ach.every(v => v === 1)).length;
+  const exA = wk.filter(x => !x.k.ach.every(v => v === 1) && x.k.ach.includes(3)).length;
+  const partial = wk.filter(x => x.k.ach.includes(1) && !x.k.ach.every(v => v === 1)).length;
+  const none = wk.filter(x => x.k.ach.every(v => v === 2)).length, unA = wk.filter(x => x.k.ach.every(v => v === 0)).length;
+  const h = v => wk.filter(x => x.k.hifz.done === v).length;
+  const exc = wk.filter(x => x.k.ach.includes(3) || x.k.att.includes(3) || x.k.hifz.done === 3);
+  return `${nav('sum')}<div class="weekbar"><h2>ملخص ${sumWk === 'last' ? 'الأسبوع الماضي' : 'هذا الأسبوع'}</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
+    ${wkChips('data-sw', sumWk)}
+    ${!N ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="sgrid">
+      ${attCard}
+      <div class="scard"><h3>الإنجاز</h3>${big(full, 'أتمّوا المقررين كاملين')}${row('إنجاز جزئي (لا يُحسب)', partial, 'l')}${row('لم ينجز', none, 'n')}${row('معذور', exA, 'e')}${unA ? row('بدون تسجيل', unA, 'u') : ''}</div>
+      <div class="scard"><h3>التحفيظ</h3>${big(h(1), 'التزموا بالتحفيظ')}${row('لم يلتزم', h(2), 'n')}${row('معذور', h(3), 'e')}${h(0) ? row('بدون تسجيل', h(0), 'u') : ''}</div>
+      <div class="scard"><h3>المعذورون</h3>${big(exc.length, 'طالب عنده عذر هذا الأسبوع')}${exc.length ? `<ul class="exl">${exc.map(x => { const where = [x.k.att.some(v => v === 3) ? 'الحضور' : '', x.k.ach.includes(3) ? 'الإنجاز' : '', x.k.hifz.done === 3 ? 'التحفيظ' : ''].filter(Boolean).join('، '); return `<li><a href="#${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a><small>${where}</small></li>`; }).join('')}</ul>` : ''}</div>
+    </div>`}`;
+}
 function render() {
   if (!ready) return;
   const id = decodeURIComponent(location.hash.slice(1));
@@ -340,17 +396,22 @@ function render() {
   const focus = document.activeElement;
   if (focus && (focus.tagName === 'TEXTAREA' || focus.classList.contains('hz') || focus.closest?.('.panel')) ) { pendingRender = true; return; }
   const open = [...app.querySelectorAll('details[open]')].map(d => d.dataset.w);
-  const qFocus = focus?.id === 'q', pos = qFocus ? focus.selectionStart : 0;
-  app.innerHTML = s ? student(s) : home(); app.classList.toggle('wide', !s);
+  const qFocus = focus?.id === 'q' || focus?.id === 'aq', qid = focus?.id, pos = qFocus ? focus.selectionStart : 0;
+  app.innerHTML = s ? student(s) : id === 'att' ? attPage() : id === 'ach' ? achPage() : id === 'sum' ? sumPage() : nav('') + home(); app.classList.toggle('wide', !s);
   app.querySelectorAll('.bar i[data-p], .mb i[data-p]').forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.p)) + '%'; });
   open.forEach(w => app.querySelector(`details[data-w="${CSS.escape(w)}"]`)?.setAttribute('open', ''));
-  if (qFocus) { const q = $('q'); q.focus(); q.setSelectionRange(pos, pos); }
+  if (qFocus) { const q = $(qid); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
 }
 
 // ——— التعديل ———
 app.addEventListener('click', async e => {
   const per = e.target.closest('[data-per]');
   if (per) { period = per.dataset.per; store.set('rwd-period', period); render(); return; }
+  const aw = e.target.closest('[data-aw]'); if (aw) { attWk = aw.dataset.aw; store.set('rwd-attwk', attWk); render(); return; }
+  const ad = e.target.closest('[data-ad]'); if (ad) { attDay = +ad.dataset.ad; store.set('rwd-attday', String(attDay)); render(); return; }
+  const hw = e.target.closest('[data-hw]'); if (hw) { achWk = hw.dataset.hw; store.set('rwd-achwk', achWk); render(); return; }
+  const hi = e.target.closest('[data-hi]'); if (hi) { achI = +hi.dataset.hi; store.set('rwd-achi', String(achI)); render(); return; }
+  const sw = e.target.closest('[data-sw]'); if (sw) { sumWk = sw.dataset.sw; store.set('rwd-sumwk', sumWk); render(); return; }
   const act = e.target.closest('[data-act]');
   if (act) { await doAct(act.dataset.act, act); return; }
   const hb = e.target.closest('button.half');
@@ -375,7 +436,7 @@ function saveHifz(sid, w) {
   enqueue({ t: 'hifz', sid, w, done: h.done }, () => { const e2 = $('hs-' + w); if (e2) e2.textContent = 'تم الحفظ'; });
 }
 app.addEventListener('input', e => {
-  if (e.target.id === 'q') { render(); return; }
+  if (e.target.id === 'q' || e.target.id === 'aq') { render(); return; }
   if (e.target.classList.contains('hz')) {
     const t = e.target, sid = t.dataset.sid, w = +t.dataset.w, f = t.dataset.f, tr = t.dataset.tr || 'q';
     const raw = toNum(t.value), n = raw === '' ? null : Number(raw);
@@ -430,6 +491,11 @@ app.addEventListener('change', e => {
 });
 
 async function doAct(a, el) {
+  if (a === 'allpresent') {
+    const w = wkOf(attWk), d = attDay; let n = 0;
+    students.forEach(s => { if (!weekOf(s.id, w).att[d]) { setLocal(s.id, w, wk => { wk.att[d] = 1; }); enqueue({ t: 'mark', sid: s.id, w, k: 'att', i: d, v: 1 }); n++; } });
+    render(); toast('تم تسجيل ' + n + ' «حضر»'); return;
+  }
   if (a === 'add' || a === 'labels' || a === 'rename') { panel = panel === a ? null : a; render(); setTimeout(() => app.querySelector('.panel input')?.focus(), 30); return; }
   if (a === 'close') { panel = null; document.activeElement?.blur?.(); render(); return; }
   if (a === 'delete') {
