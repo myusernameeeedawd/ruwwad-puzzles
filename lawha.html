@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة متابعة ألغاز الرواد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1F2A66;--blue:#4A5AA8;--deep:#3A4890;--y:#FFCF63;--o:#EA5529;--w:#fff;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#3A4890 0,transparent 60%),var(--navy);color:#fff;font-family:'IBM Plex Sans Arabic',sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:clamp(26px,5vw,38px);color:var(--y)}
+.sub{opacity:.75;font-size:14px;margin-top:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 18px;background:var(--y);color:var(--navy);cursor:pointer}
+button.ghost{background:transparent;color:#fff;border:1.5px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font-family:'Baloo Bhaijaan 2',sans-serif;font-size:34px;line-height:1.1;color:var(--y)}
+.kpi span{font-size:14px;opacity:.85}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:19px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:transparent;color:#fff;border:1.5px solid var(--line)}
+.tabs button.on{background:var(--y);color:var(--navy);border-color:var(--y)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:13px;opacity:.7;font-weight:600}
+td.num{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--y)}
+.scroll{max-height:520px;overflow:auto}
+input[type=search]{width:100%;font:inherit;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.15);color:#fff;margin-bottom:10px}
+.msg{padding:40px 10px;text-align:center;opacity:.85}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(255,207,99,.18);color:var(--y)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>لوحة متابعة ألغاز الرواد</h1><div class="sub" id="upd">تتحدّث تلقائياً من موقع الألغاز</div></div>
+    <button id="rf">تحديث ↻</button>
+  </header>
+  <div id="app"><div class="msg">جاري التحميل…</div></div>
+</div>
+<script>
+const K=new URLSearchParams(location.search).get('k')||'';
+const TZ='Europe/Istanbul';
+const dayOf=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:TZ});
+const fmt=d=>new Date(d).toLocaleString('ar-EG-u-nu-latn',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const base=p=>String(p||'').replace(/\s*\(إعادة\)\s*$/,'').trim();
+let ITEMS=[],TAB='sum';
+async function load(){
+  if(!K){app.innerHTML='<div class="msg">الرابط ناقص — استخدم رابط المشرفين.</div>';return}
+  try{
+    const r=await fetch('/api/stats?k='+encodeURIComponent(K),{cache:'no-store'});
+    if(r.status===403){app.innerHTML='<div class="msg">الرابط غير صحيح.</div>';return}
+    const j=await r.json(); if(!j.ok)throw new Error(j.error||'خطأ');
+    ITEMS=j.items; upd.textContent='آخر تحديث: '+fmt(Date.now()); render();
+  }catch(e){app.innerHTML='<div class="msg">تعذّر التحميل، جرّب التحديث.</div>'}
+}
+function render(){
+  const today=dayOf(Date.now());
+  const V=ITEMS.filter(x=>x.t==='visit'), S=ITEMS.filter(x=>x.t==='solve');
+  const named=S.filter(x=>x.n);
+  const k=[[V.length,'إجمالي الزيارات'],[V.filter(x=>dayOf(x.at)===today).length,'زيارات اليوم'],[new Set(V.map(x=>x.cid).filter(Boolean)).size,'زوار مختلفين'],[S.length,'إجمالي الحلول'],[S.filter(x=>dayOf(x.at)===today).length,'حلول اليوم'],[new Set(named.map(x=>x.n.trim())).size,'طلاب حلّوا']];
+  let h='<div class="kpis">'+k.map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')+'</div>';
+  h+=`<div class="tabs">${[['sum','حسب اللغز'],['heroes','آخر الأبطال'],['st','الطلاب'],['vis','الزيارات']].map(([id,l])=>`<button data-tab="${id}" class="${TAB===id?'on':''}">${l}</button>`).join('')}</div>`;
+  if(TAB==='sum'){
+    const m=new Map();
+    V.forEach(x=>{const p=base(x.p);if(!p)return;const o=m.get(p)||{v:0,s:0,last:0};o.v++;o.last=Math.max(o.last,+new Date(x.at));m.set(p,o)});
+    S.forEach(x=>{const p=base(x.p);if(!p)return;const o=m.get(p)||{v:0,s:0,last:0};o.s++;o.last=Math.max(o.last,+new Date(x.at));m.set(p,o)});
+    const rows=[...m].sort((a,b)=>b[1].last-a[1].last);
+    const mx=Math.max(1,...rows.map(r=>r[1].s));
+    h+=`<section><h2>حسب اللغز</h2><table><tr><th>اللغز</th><th>الزيارات</th><th>الحلول</th><th></th></tr>${rows.map(([p,o])=>`<tr><td>${esc(p)}</td><td class="num">${o.v}</td><td class="num">${o.s}</td><td><div class="bar"><i style="width:${o.s/mx*100}%"></i></div></td></tr>`).join('')}</table></section>`;
+  }
+  if(TAB==='heroes'){
+    h+=`<section><h2>آخر الأبطال <span class="pill">اللي كتبوا أسماءهم</span></h2><div class="scroll"><table><tr><th>الوقت</th><th>اللغز</th><th>الاسم</th></tr>${named.slice(0,300).map(x=>`<tr><td class="num">${fmt(x.at)}</td><td>${esc(x.p)}</td><td>${esc(x.n)}</td></tr>`).join('')}</table></div></section>`;
+  }
+  if(TAB==='st'){
+    const m=new Map();
+    ITEMS.forEach(x=>{const n=(x.n||'').trim();if(!n)return;const o=m.get(n)||{v:0,s:0,last:0};if(x.t==='visit')o.v++;if(x.t==='solve')o.s++;o.last=Math.max(o.last,+new Date(x.at));m.set(n,o)});
+    const rows=[...m].sort((a,b)=>b[1].s-a[1].s||b[1].v-a[1].v);
+    h+=`<section><h2>الطلاب <span class="pill">${rows.length}</span></h2><input type="search" id="q" placeholder="ابحث عن اسم…"><div class="scroll"><table id="stt"><tr><th>الاسم</th><th>الزيارات</th><th>الحلول</th><th>آخر نشاط</th></tr>${rows.map(([n,o])=>`<tr data-n="${esc(n)}"><td>${esc(n)}</td><td class="num">${o.v}</td><td class="num">${o.s}</td><td class="num">${fmt(o.last)}</td></tr>`).join('')}</table></div></section>`;
+  }
+  if(TAB==='vis'){
+    h+=`<section><h2>الزيارات</h2><div class="scroll"><table><tr><th>الوقت</th><th>اللغز</th><th>الجهاز</th><th>الاسم</th></tr>${V.slice(0,500).map(x=>`<tr><td class="num">${fmt(x.at)}</td><td>${esc(x.p)}</td><td>${esc(x.dev)}</td><td>${esc(x.n)}</td></tr>`).join('')}</table></div></section>`;
+  }
+  app.innerHTML=h;
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;render()});
+  const q=document.getElementById('q');
+  if(q)q.oninput=()=>{const v=q.value.trim();document.querySelectorAll('#stt tr[data-n]').forEach(r=>r.classList.toggle('hide',!!v&&!r.dataset.n.includes(v)))};
+}
+rf.onclick=load; load(); setInterval(load,60000);
+</script>
+</body>
+</html>

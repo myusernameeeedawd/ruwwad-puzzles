@@ -418,9 +418,9 @@ const EV=[['مولد النبي ﷺ في عام الفيل','خ'],['نزول ا�
 const SHUF=[8,2,6,0,10,4,7,1,9,3,5];
 const SEAL=['#EA5529','#66B598','#4A5AA8'];
 let placed=[],solved=false;
-const LOG='https://script.google.com/macros/s/AKfycbzyASX-VgJgORsxA34nzAZmXp0glYC--Zx7YSDGDBzxpqS7c_fUv1MB-91iwZ5Swvq4/exec';
+const LOG='/api/track';
 let CID='';try{CID=localStorage.getItem('rw_cid')||'';if(!CID){CID=Math.random().toString(36).slice(2,10);localStorage.setItem('rw_cid',CID)}}catch(e){CID='s'+Math.random().toString(36).slice(2,9)}
-function track(o){try{o.cid=CID;if(!o.n&&NAME)o.n=NAME;fetch(LOG,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
+function track(o){try{o.cid=CID;if(!o.n&&NAME)o.n=NAME;fetch(LOG,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
 const SEEN=new Set(),LOGGED=new Set();
 let NAME='';try{NAME=localStorage.getItem('rw_name')||''}catch(e){}
 const DEV=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'جوال':'كمبيوتر';
