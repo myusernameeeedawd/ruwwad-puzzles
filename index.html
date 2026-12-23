@@ -298,6 +298,25 @@ html[data-theme=blue] .bgfx .w1 path,html[data-theme=dark] .bgfx .w1 path{opacit
 html[data-theme=blue] .bgfx .w2 path,html[data-theme=dark] .bgfx .w2 path{stroke:#fff;opacity:.05}
 html[data-theme=blue] .bgfx .w3 path,html[data-theme=dark] .bgfx .w3 path{opacity:.1}
 @media (prefers-reduced-motion:reduce){.bgfx .wv,.bgfx .mt{animation:none}.bgfx .mt{display:none}}
+/* ---------- الرموز السرّية ---------- */
+.rz-s{display:inline-grid;place-items:center;width:30px;height:30px;flex:none}
+.rz-s svg{width:100%;height:100%}
+.rz-msg{display:flex;flex-wrap:wrap;gap:14px 20px;justify-content:center;direction:rtl;padding:16px 10px;border-radius:22px;background:rgba(20,28,80,.45);border:2px dashed rgba(255,207,99,.5)}
+.rz-w{display:flex;gap:4px}
+.rz-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:36px}
+.rz-l{width:34px;height:38px;border-radius:10px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:21px}
+.rz-l.q{background:rgba(255,255,255,.18);color:rgba(255,255,255,.7)}
+.rz-l.x{background:#FFE1D8;color:var(--o)}
+.rz-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.rz-keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rz-k{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:16px;background:rgba(20,28,80,.4);font-weight:700;font-size:20px}
+.rz-k b{font-size:24px;color:var(--y)}
+.rz-k.given{border:2px solid rgba(255,207,99,.6)}
+.rz-k input{width:52px;height:46px;border-radius:12px;border:3px dashed rgba(255,207,99,.75);background:#fff;color:var(--navy);font:700 24px 'IBM Plex Sans Arabic',sans-serif;text-align:center}
+.rz-k.ok input{border:3px solid var(--g);background:#E3F4EC}
+.rz-clues{display:flex;flex-direction:column;gap:8px}
+.rz-clues p{margin:0;padding:10px 12px;border-radius:14px;background:#fff;color:var(--navy);font-weight:600;font-size:15px;display:flex;gap:10px;align-items:center;line-height:1.5}
+.rz-clues .rz-s{width:34px;height:34px;padding:4px;border-radius:10px;background:var(--blue)}
 </style>
 </head>
 <body>
@@ -343,7 +362,7 @@ html[data-theme=blue] .bgfx .w3 path,html[data-theme=dark] .bgfx .w3 path{opacit
     </svg>
     <div class="uburst" aria-hidden="true"><i style="--x:-150px;--y:-90px"></i><i style="--x:150px;--y:-100px"></i><i style="--x:-110px;--y:-170px"></i><i style="--x:120px;--y:-180px"></i><i style="--x:0px;--y:-210px"></i><i style="--x:-190px;--y:10px"></i><i style="--x:190px;--y:0px"></i><i style="--x:-140px;--y:110px"></i><i style="--x:140px;--y:120px"></i><i style="--x:-40px;--y:170px"></i><i style="--x:60px;--y:160px"></i><i style="--x:-70px;--y:-230px"></i></div>
   </div>
-  <div class="umsg"><small>تم فتح لغز الأسبوع الرابع 🔓</small><h2 id="unlT">متاهة الرواد</h2><p>امشِ في المتاهة… واجمع حروف الكلمة المخفية!</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
+  <div class="umsg"><small>تم فتح لغز الأسبوع الخامس 🔓</small><h2 id="unlT">الرموز السرّية</h2><p>كل رمز يخفي حرفاً… فكّها لتظهر آية!</p><button class="btn main" type="button" id="unlGo">يلا نبدأ!</button></div>
 </div>
 <main class="panel" id="panel" aria-live="polite"></main>
 
@@ -380,8 +399,8 @@ const PUZ=[
   {id:'anbiya',kind:'done',tag:'تم ✓',title:'أسماء الأنبياء',sub:'انتهى… اعرض الحل أو أعد الحل'},
   {id:'sira',kind:'done',tag:'تم ✓',title:'رحلةٌ في السيرة',sub:'انتهى… اعرض الحل أو أعد الحل'},
   {id:'nums',kind:'done',tag:'تم ✓',title:'لغز الأرقام',sub:'انتهى… اعرض الحل أو أعد الحل'},
-  {id:'today',kind:'today',tag:'لغز اليوم',title:'متاهة الرواد',sub:'امشِ في المتاهة واجمع الحروف'},
-  {id:'soon1',kind:'soon',tag:'قريباً',title:'لغز الرموز السرّية',sub:'تلميح: لكل رمز حرف'}
+  {id:'today',kind:'done',tag:'تم ✓',title:'متاهة الرواد',sub:'انتهى… أعد الحل متى شئت'},
+  {id:'rumuz',kind:'today',tag:'لغز اليوم',title:'الرموز السرّية',sub:'فكّ الرموز لتظهر آية'}
 ];
 const EV=[['مولد النبي ﷺ في عام الفيل','خ'],['نزول الوحي في غار حراء','ا'],['رحلة الإسراء والمعراج','ت'],['الهجرة إلى المدينة','م'],['غزوة بدر الكبرى','ا'],['غزوة أُحُد','ل'],['غزوة الخندق','ن'],['صلح الحديبية','ب'],['فتح مكة','ي'],['غزوة تبوك','ي'],['حجة الوداع','ن']];
 const SHUF=[8,2,6,0,10,4,7,1,9,3,5];
@@ -395,7 +414,7 @@ let NAME='';try{NAME=localStorage.getItem('rw_name')||''}catch(e){}
 const DEV=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'جوال':'كمبيوتر';
 let CUR=null;
 function logVisit(p){if(SEEN.has(p.id))return;SEEN.add(p.id);track({t:'visit',p:p.title,dev:DEV,n:NAME})}
-const PLABEL={today:'متاهة الرواد',nums:'لغز الأرقام (إعادة)',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
+const PLABEL={rumuz:'الرموز السرّية',today:'متاهة الرواد (إعادة)',nums:'لغز الأرقام (إعادة)',sira:'رحلةٌ في السيرة (إعادة)',anbiya:'أسماء الأنبياء (إعادة)'};
 
 const pick=document.getElementById('pick'),panel=document.getElementById('panel'),foot=document.getElementById('foot');
 
@@ -702,6 +721,7 @@ const CARDS={
   today:{title:'متاهة الرواد',lines:['الصلاة'],size:64,label:'الكلمة المخفية',sub:'حلّ متاهة الرواد وأتمّ مشاهدة فيديو الصلاة'},
   nums:{title:'لغز الأرقام',lines:['سورة يس'],sub:'(٨ + ٤) × ٣ = ٣٦  •  سورة مكية آياتها ٨٣'},
   sira:{title:'رحلةٌ في السيرة',beads:'خاتمالنبيين',lines:['خاتم النبيين'],sub:'﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾ [الأحزاب: ٤٠]'},
+  rumuz:{title:'الرموز السرّية',lines:['إذا زلزلت الأرض زلزالها'],label:'الآية المخفية',sub:'﴿يَوْمَئِذٍ تُحَدِّثُ أَخْبَارَهَا﴾ [الزلزلة: ٤]'},
   anbiya:{title:'أسماء الأنبياء',lines:['يونس • موسى • صالح • يوسف','داود • شعيب • عيسى'],sub:'عليهم الصلاة والسلام'}
 };
 function shareBox(key){
@@ -794,11 +814,62 @@ function soon(p){
   <h2>${p.title}</h2><p class="lead">${p.sub}</p><p style="font-weight:700;font-size:20px">سيُفتح قريباً… كونوا قريبين من القناة!</p></div>`;
 }
 
+/* ---------- الرموز السرّية (الأسبوع الخامس) ---------- */
+const RZS={
+ dot:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#FFFFFF"/></svg>',
+ sq:'<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="10" fill="#9FB0FF"/></svg>',
+ star:'<svg viewBox="0 0 100 100"><path d="M50 4C54 38 62 46 96 50C62 54 54 62 50 96C46 62 38 54 4 50C38 46 46 38 50 4Z" fill="#FFCF63"/></svg>',
+ dia:'<svg viewBox="0 0 100 100"><polygon points="50,4 94,50 50,96 6,50" fill="#EA5529"/></svg>',
+ plus:'<svg viewBox="0 0 100 100"><path d="M38 8h24v30h30v24H62v30H38V62H8V38h30z" fill="#66B598"/></svg>',
+ pent:'<svg viewBox="0 0 100 100"><polygon points="50,6 94,38 77,92 23,92 6,38" fill="#F08A6A"/></svg>',
+ tri:'<svg viewBox="0 0 100 100"><polygon points="50,8 94,88 6,88" fill="#7E8AD0"/></svg>',
+ moon:'<svg viewBox="0 0 100 100"><path d="M60 8A44 44 0 1 0 94 70A36 36 0 1 1 60 8Z" fill="#FFE29A"/></svg>',
+ hex:'<svg viewBox="0 0 100 100"><polygon points="50,7 88,29 88,71 50,93 12,71 12,29" fill="none" stroke="#66B598" stroke-width="11"/></svg>'
+};
+const RZMAP={'ا':'dot','ل':'sq','ز':'star','ض':'dia','ت':'plus','ذ':'pent','ر':'tri','ه':'moon'};
+const RZGIVEN=['ا','ل'];
+const RZWORDS=['اذا','زلزلت','الارض','زلزالها'];
+const RZCL=[['star','ز','أول حرف من اسم البئر المباركة التي عند الكعبة'],['dia','ض','صلاة تُصلّى بعد ارتفاع الشمس: صلاة الـ… (أول حرف بعد «الـ»)'],['plus','ت','الذين لقوا الصحابة وتعلّموا منهم: الـ… (أول حرف بعد «الـ»)'],['pent','ذ','أول حرف من الكلمة التي بعد «مثقال» في سورة الزلزلة'],['tri','ر','أول حرف من اسم الشهر الذي فُرض فيه الصيام'],['moon','ه','خروج النبي ﷺ من مكة إلى المدينة: الـ… (أول حرف بعد «الـ»)'],['hex','ح','أول حرف من اسم الغار الذي نزل فيه الوحي أول مرة']];
+const rzNorm=s=>(s||'').trim().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').slice(0,1);
+let rz={v:{},solved:false,msg:null,ans:false};
+const rzLetter=ch=>{if(RZGIVEN.includes(ch))return ch;const v=rzNorm(rz.v[RZMAP[ch]]);return v||''};
+const rzMsgHTML=()=>RZWORDS.map(w=>`<div class="rz-w">${[...w].map(ch=>{const L=rzLetter(ch);const ok=L===ch;return `<div class="rz-c"><span class="rz-s">${RZS[RZMAP[ch]]}</span><span class="rz-l ${L?(ok?'':'x'):'q'}">${L||'؟'}</span></div>`}).join('')}</div>`).join('');
+function rumuz(){
+  const fields=RZCL.map(([k,ch,t])=>`<div class="rz-k ${rzNorm(rz.v[k])===ch?'ok':''}"><span class="rz-s">${RZS[k]}</span>=<input data-k="${k}" maxlength="2" value="${(rz.v[k]||'').replace(/"/g,'')}" aria-label="حرف هذا الرمز" autocomplete="off"></div>`).join('');
+  panel.innerHTML=`<h2 class="ptitle">الرموز السرّية</h2>
+  <p class="lead">كل رمز يخفي حرفاً… <b>فكّ الرموز لتظهر آية من سورةٍ درسناها!</b> حرفان معروفان، والباقي تعرفه من الأوراق تحت.</p>
+  <p class="sec">الرسالة السرّية</p>
+  <div class="rz-msg" id="rzMsg">${rzMsgHTML()}</div>
+  <p class="sec">المفتاح</p>
+  <div class="rz-keys"><div class="rz-k given"><span class="rz-s">${RZS.dot}</span>=<b>ا</b></div><div class="rz-k given"><span class="rz-s">${RZS.sq}</span>=<b>ل</b></div>${fields}</div>
+  <p class="sec">الأوراق: كل ورقة تعطيك حرف رمز… <span style="color:#fff;font-weight:600">وانتبه، ورقة منها للتمويه!</span></p>
+  <div class="rz-clues">${RZCL.map(([k,ch,t])=>`<p><span class="rz-s">${RZS[k]}</span>${t}</p>`).join('')}</div>
+  <div class="tools"><button class="btn main" id="rzCheck">تحقّق من الآية</button><button class="btn" id="rzHint">تلميح</button><button class="btn" id="rzReset">من جديد</button></div>
+  <div class="msg${rz.msg?' show '+rz.msg[0]:''}" id="rzMsgBox">${rz.msg?rz.msg[1]:''}</div>
+  <div class="win${rz.solved?' show':''}"><p style="margin:0;font-weight:600">الآية المخفية:</p><p class="big" style="font-size:clamp(28px,7vw,46px)">﴿إِذَا زُلْزِلَتِ الْأَرْضُ زِلْزَالَهَا﴾</p>
+   <p style="margin:6px 0 0;font-weight:700">سؤال أخير: «يَوْمَئِذٍ تُحَدِّثُ …» ماذا تُحدِّث الأرض يومئذ؟</p>
+   <div class="q2">${['أثقالها','أخبارها','أسرارها','أعمالها'].map(o=>`<button class="opt ${rz.ans&&o==='أخبارها'?'ok':''}" data-rz="${o}" ${rz.ans?'disabled':''}>${o}</button>`).join('')}</div>
+   <p class="ayah${rz.ans?' show':''}" id="rzAyah">﴿يَوْمَئِذٍ تُحَدِّثُ أَخْبَارَهَا﴾<br><span style="color:var(--y);font-size:16px">[الزلزلة: ٤]</span><br><span style="font-size:17px">بطل! حللت اللغز كاملاً</span></p></div>`;
+  panel.querySelectorAll('.rz-k input').forEach(i=>i.addEventListener('input',()=>{rz.v[i.dataset.k]=i.value;
+    document.getElementById('rzMsg').innerHTML=rzMsgHTML();const c=RZCL.find(x=>x[0]===i.dataset.k);i.parentElement.classList.toggle('ok',!!c&&rzNorm(i.value)===c[1])}));
+  document.getElementById('rzCheck').onclick=()=>{
+    const bad=RZCL.filter(([k,ch])=>k!=='hex'&&rzNorm(rz.v[k])!==ch);
+    if(!bad.length){rz.solved=true;rz.msg=null;rumuz();return}
+    const empty=bad.filter(([k])=>!rz.v[k]).length;
+    rz.msg=['warn',empty===bad.length?'بقي '+AR(bad.length)+' من الرموز بلا حرف… اقرأ الأوراق':'في المفتاح '+AR(bad.length)+' من الرموز غير صحيحة… راجعها'];
+    const m=document.getElementById('rzMsgBox');m.className='msg show warn';m.textContent=rz.msg[1]};
+  document.getElementById('rzHint').onclick=()=>{rz.msg=['hint','الورقة السداسية للتمويه: حرفها ليس في الآية. والآية أول آية في سورة الزلزلة.'];const m=document.getElementById('rzMsgBox');m.className='msg show hint';m.textContent=rz.msg[1]};
+  document.getElementById('rzReset').onclick=()=>{rz={v:{},solved:false,msg:null,ans:false};rumuz()};
+}
+panel.addEventListener('click',e=>{const o=e.target.closest('.opt[data-rz]');if(!o||rz.ans)return;
+  if(o.dataset.rz==='أخبارها'){rz.ans=true;o.classList.add('ok');panel.querySelectorAll('.opt[data-rz]').forEach(x=>x.disabled=true);document.getElementById('rzAyah').classList.add('show');setTimeout(()=>finish('rumuz'),1200)}
+  else{o.classList.add('bad');o.disabled=true}});
+
 function show(id){
   const p=PUZ.find(x=>x.id===id)||PUZ.find(x=>x.kind==='today');
   renderPick(p.id);
   CUR=p;logVisit(p);
-  if(p.kind==='today')maze();else if(p.id==='nums')numsDone();else if(p.id==='sira')sira();else if(p.kind==='done')anbiya();else soon(p);
+  if(p.id==='rumuz')rumuz();else if(p.id==='today')maze();else if(p.id==='nums')numsDone();else if(p.id==='sira')sira();else if(p.kind==='done')anbiya();else soon(p);
   foot.textContent=p.kind==='today'?'أسرع في الحل، غيرك قارب على الانتهاء!':'كونوا قريبين من القناة… سيكون هناك تحديات مميزة أخرى قريــباً';
   try{if(location.hash.slice(1)!==p.id)history.replaceState(null,'','#'+p.id)}catch(e){}
 }
@@ -863,7 +934,7 @@ function intro(done){
   setTimeout(()=>lg.classList.remove('land'),4700);
 }
 /* ---------- فتح لغز الأسبوع ---------- */
-const UNLOCK_KEY='rw_unlock_w4_maze';
+const UNLOCK_KEY='rw_unlock_w5_rumuz';
 function unlockSeen(){try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}}
 function maybeUnlock(){
   if(introBusy||!gate.hidden||unlockSeen()||!CUR||CUR.kind!=='today')return;
@@ -888,7 +959,7 @@ document.getElementById('gateForm').addEventListener('submit',e=>{
 document.getElementById('whoChange').addEventListener('click',openGate);
 setWho();
 window.addEventListener('hashchange',()=>{show(location.hash.slice(1));maybeUnlock()});
-show(location.hash.slice(1)||'today');
+show(location.hash.slice(1)||'rumuz');
 intro(maybeUnlock);
 }
 </script>
