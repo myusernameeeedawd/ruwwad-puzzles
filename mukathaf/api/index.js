@@ -26,7 +26,7 @@ async function readDoc() {
   for (const c of d.cells || []) {
     const r = records[c.sid] = records[c.sid] || { weeks: {} };
     const wk = r.weeks[c.w] = r.weeks[c.w] || { ach: [0, 0], att: [0, 0], note: '', hifz: { done: 0 } };
-    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d{1,2})$/.exec(c.f); if (m) { const arr = wk[m[1]], i = +m[2]; while (arr.length <= i) arr.push(0); arr[i] = +c.v || 0; } }
+    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'achx') wk.achx = String(c.v || ''); else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d{1,2})$/.exec(c.f); if (m) { const arr = wk[m[1]], i = +m[2]; while (arr.length <= i) arr.push(0); arr[i] = +c.v || 0; } }
   }
   return { students: (d.students || []).map(x => ({ id: x.id, name: x.name, order: x.ord, pv: x.pv || 0 })), settings, records };
 }
@@ -36,9 +36,10 @@ function cleanName(v) {
   const n = v.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
   return n.length >= 1 && n.length <= 60 ? n : null;
 }
-const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3].includes(a[i]) || (late && a[i] === 4))) ? a[i] : 0);
+const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3, 4].includes(a[i]))) ? a[i] : 0);
+const cleanCourses = a => Array.isArray(a) ? a.map(x => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '').filter(Boolean).slice(0, 10) : [];
 const lenOf = (a, max) => Math.min(max, Math.max(2, Array.isArray(a) ? a.length : 0));
-const cleanWeek = r => ({ ach: fixN(r && r.ach, lenOf(r && r.ach, N_ACH)), att: fixN(r && r.att, lenOf(r && r.att, N_ATT), true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
+const cleanWeek = r => ({ ach: fixN(r && r.ach, lenOf(r && r.ach, N_ACH)), att: fixN(r && r.att, lenOf(r && r.att, N_ATT), true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', achx: typeof (r && r.achx) === 'string' ? r.achx.slice(0, 200) : '', hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
 function readCookie(req, name) { for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); } return null; }
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 const fails = new Map();
@@ -63,7 +64,7 @@ module.exports = async (req, res) => {
       if (!b || typeof b !== 'object' || Array.isArray(b) || JSON.stringify(b).length > MAX_BODY) return send(400, { error: 'bad_request' });
     }
     const labelsOf = d => Array.isArray(d.settings && d.settings.achLabels) && d.settings.achLabels.length >= 1 ? d.settings.achLabels.slice(0, N_ACH).map(String) : DEFAULT_LABELS.slice();
-    const cfgsOf = d => { const o = {}, c = (d.settings && d.settings.weekCfg) || {}; for (const [w, v] of Object.entries(c)) if (/^\d{1,3}$/.test(w) && v) o[w] = { ach: Math.min(N_ACH, Math.max(1, +v.ach || 2)), att: Math.min(N_ATT, Math.max(1, +v.att || 2)) }; return o; };
+    const cfgsOf = d => { const o = {}, c = (d.settings && d.settings.weekCfg) || {}; for (const [w, v] of Object.entries(c)) if (/^\d{1,3}$/.test(w) && v) { o[w] = { ach: Math.min(N_ACH, Math.max(1, +v.ach || 2)), att: Math.min(N_ATT, Math.max(1, +v.att || 2)) }; const cs = cleanCourses(v.courses); if (cs.length) o[w].courses = cs; } return o; };
     const pubSettings = d => ({ achLabels: labelsOf(d), weekCfg: cfgsOf(d) });
     const pub = l => l.map(({ pv, ...x }) => x);
 
@@ -119,7 +120,7 @@ module.exports = async (req, res) => {
     }
     if (route === 'week-cfg') {
       if (!(Number.isInteger(b.w) && b.w >= 1 && b.w <= MAX_WEEK && Number.isInteger(b.ach) && b.ach >= 1 && b.ach <= N_ACH && Number.isInteger(b.att) && b.att >= 1 && b.att <= N_ATT)) return send(400, { error: 'invalid' });
-      const wc = cfgsOf(d); wc[b.w] = { ach: b.ach, att: b.att };
+      const wc = cfgsOf(d); wc[b.w] = { ach: b.ach, att: b.att }; const cs = cleanCourses(b.courses); if (cs.length) wc[b.w].courses = cs;
       const mv = { achLabels: labelsOf(d), weekCfg: wc };
       await rpc('rwd_meta_set', { mk: 'settings', mv }); return send(200, { ok: true, settings: mv });
     }
@@ -147,12 +148,13 @@ module.exports = async (req, res) => {
       let n = 0; const rows = {};
       for (const o of ops) {
         if (!okW(o)) continue;
-        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= (o.k === 'att' ? 4 : 3)
+        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= 4
           : o.t === 'hifz' ? Number.isInteger(o.done) && o.done >= 0 && o.done <= 3
-          : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE : false;
+          : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE
+          : o.t === 'achx' ? typeof o.text === 'string' && o.text.length <= 200 : false;
         if (!valid) continue;
         const f = o.t === 'mark' ? o.k + o.i : o.t;
-        rows[o.sid + '|' + o.w + '|' + f] = { sid: o.sid, w: o.w, f, v: o.t === 'mark' ? o.v : o.t === 'hifz' ? o.done : o.note, updated_at: new Date().toISOString() }; n++;
+        rows[o.sid + '|' + o.w + '|' + f] = { sid: o.sid, w: o.w, f, v: o.t === 'mark' ? o.v : o.t === 'hifz' ? o.done : o.t === 'achx' ? o.text : o.note, updated_at: new Date().toISOString() }; n++;
       }
       if (n) await rpc('rwd_cells_set', { rows: Object.values(rows).map(({ updated_at, ...x }) => x) });
       return send(200, { ok: true, applied: n });

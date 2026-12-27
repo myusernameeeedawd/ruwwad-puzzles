@@ -40,9 +40,13 @@ const applySettings = st => { if (!st) return; if (Array.isArray(st.achLabels) &
 // ——— عدد المقررات وأيام الدوام لكل أسبوع: الأسبوع بلا إعداد يأخذ إعداد آخر أسبوع قبله، والبداية مقرّران ويومان ———
 const MAXA = 10, MAXT = 7;
 const ORDF = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
-const cfgOf = w => { let c = { ach: 2, att: 2 }; const keys = Object.keys(settings.weekCfg || {}).map(Number).filter(k => k <= w).sort((a, b) => a - b); for (const k of keys) { const v = settings.weekCfg[k]; c = { ach: Math.min(MAXA, Math.max(1, +v.ach || 2)), att: Math.min(MAXT, Math.max(1, +v.att || 2)) }; } return c; };
+// من الأسبوع الثاني: الإنجاز بند واحد يجمع مقررات الأسبوع (أنجز / لم ينجز / معذور / غير ذلك)
+const ONE_FROM = 2, isOne = w => w >= ONE_FROM;
+const coursesOf = w => { const v = (settings.weekCfg || {})[w]; return v && Array.isArray(v.courses) ? v.courses : []; };
+const cfgOf = w => { let c = { ach: 2, att: 2 }; const keys = Object.keys(settings.weekCfg || {}).map(Number).filter(k => k <= w).sort((a, b) => a - b); for (const k of keys) { const v = settings.weekCfg[k]; c = { ach: Math.min(MAXA, Math.max(1, +v.ach || 2)), att: Math.min(MAXT, Math.max(1, +v.att || 2)) }; } if (isOne(w)) c.ach = 1; return c; };
 const achName = i => settings.achLabels[i] || 'المقرر ' + ORDF[i];
-const achL = w => Array.from({ length: cfgOf(w).ach }, (_, i) => achName(i));
+const achL = w => isOne(w) ? ['مقررات الأسبوع'] : Array.from({ length: cfgOf(w).ach }, (_, i) => achName(i));
+const coursesHTML = w => { const cs = coursesOf(w); return cs.length ? `<ol class="crs">${cs.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : `<p class="crs none">لم تُكتب مقررات هذا الأسبوع بعد — من «إعدادات الأسبوع».</p>`; };
 const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
 
 // ——— الاتصال بالخادم ———
@@ -119,7 +123,7 @@ const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', hifz: hz(r.hifz) }; };
+const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', achx: typeof r.achx === 'string' ? r.achx : '', hifz: hz(r.hifz) }; };
 const hifzPct = () => null;
 const hifzText = () => '';
 const typeOf = () => '';
@@ -139,7 +143,7 @@ const stats = (sid, w) => { const k = weekOf(sid, w), a = pct(k.ach), t = pct(k.
 const pf = v => v === null || v === undefined ? '—' : v + '%';
 const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : '';
 const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
-const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${(key === 'att' ? [[1,'✓','حاضر'],[4,'تأخر','متأخر'],[2,'✗','غائب'],[3,'عذر','معذور']] : [[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']]).map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
+const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${(key === 'att' ? [[1,'✓','حاضر'],[4,'تأخر','متأخر'],[2,'✗','غائب'],[3,'عذر','معذور']] : isOne(w) && key === 'ach' ? [[1,'✓','أنجز'],[2,'✗','لم ينجز'],[3,'عذر','معذور'],[4,'غير ذلك','غير ذلك']] : [[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']]).map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
 function setLocal(sid, w, fn) {
   const rec = records[sid] || { weeks: {} }; rec.weeks = rec.weeks || {};
   const k = weekOf(sid, w); fn(k); rec.weeks[w] = k; records[sid] = rec;
@@ -174,19 +178,22 @@ function board() {
   const top = topThree(w); if (!top.length) return '';
   return `<section class="board"><h3>متميزو ${wName(w)}</h3><ol>${top.map((x, i) => `<li><span class="rank r${i+1}">${i+1}</span><a href="#${esc(x.s.id)}">${esc(x.s.name)}</a><b>${x.g}%</b></li>`).join('')}</ol></section>`;
 }
+const crsField = w => isOne(w) ? `<label for="crsT">مقررات ${wName(w)} <small>(كل مقرر بسطر)</small></label><textarea id="crsT" rows="5" maxlength="1300" placeholder="مثلًا:\nتعظيم قدر الصلاة ومركزيتها | أحمد السيد\nكلام ثمين وعظيم عن الصلاة | أحمد السيد">${esc(coursesOf(w).join('\n'))}</textarea>` : '<p class="hint">الأسبوع الأول بنظام المقررات المنفصلة.</p>';
 function toolsPanel() {
   if (panel === 'add') return `<form class="panel" id="addForm"><label for="newName">اسم الطالب الجديد <small>(تقدر تحط أكثر من اسم، كل اسم بسطر)</small></label><div class="prow"><textarea id="newName" rows="3" maxlength="4000" autocomplete="off" required></textarea><button class="btn pri" type="submit">إضافة</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`;
   if (panel === 'labels') { const mx = Math.max(2, ...Object.values(settings.weekCfg || {}).map(v => +v.ach || 2), cfgOf(CUR).ach); return `<form class="panel" id="labelsForm"><label>أسماء المقررات</label>${Array.from({ length: mx }, (_, i) => achName(i)).map((l, i) => `<input class="lbl" data-i="${i}" maxlength="60" value="${esc(l)}" required>`).join('')}<div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
   if (panel === 'wcfg') { const opts = Array.from({ length: CUR + 1 }, (_, i) => i + 1); const c = cfgOf(cfgW); return `<form class="panel" id="wcfgForm"><label for="cfgW">إعدادات الأسبوع</label><select id="cfgW">${opts.map(w => `<option value="${w}"${w === cfgW ? ' selected' : ''}>${wName(w)} (${wDates(w)})</option>`).join('')}</select>
-    <div class="steps"><div class="step"><span>عدد المقررات</span><span class="stp"><button type="button" class="btn" data-st="ach" data-d="-1">−</button><b id="stA">${c.ach}</b><button type="button" class="btn" data-st="ach" data-d="1">+</button></span></div>
+    <div id="crsWrap">${crsField(cfgW)}</div>
+    <div class="steps">
     <div class="step"><span>عدد أيام الدوام</span><span class="stp"><button type="button" class="btn" data-st="att" data-d="-1">−</button><b id="stT">${c.att}</b><button type="button" class="btn" data-st="att" data-d="1">+</button></span></div></div>
-    <p class="hint">التغيير يسري على هذا الأسبوع وكل الأسابيع اللي بعده لين تغيّره مرة ثانية. لو نقّصت العدد ما تنحذف العلامات القديمة.</p>
+    <p class="hint">عدد أيام الدوام يسري على هذا الأسبوع وكل الأسابيع اللي بعده لين تغيّره. المقررات تُكتب لكل أسبوع لحاله.</p>
     <div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
   return '';
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
 const cnt = a => a.filter(v => v === 1 || v === 4).length;
 const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
+const achxInput = (sid, w, k) => `<input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="اكتب ما أنجزه، مثلًا: أنجز المحاضرة الأولى فقط" value="${esc(k.achx)}" autocomplete="off">`;
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
 }
@@ -242,7 +249,6 @@ function home() {
       ${students.length ? `<input class="search" id="q" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}
       <select id="sort" aria-label="الترتيب">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === sortMode ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button class="btn pri" type="button" data-act="add">+ طالب</button>
-      <button class="btn" type="button" data-act="labels">أسماء المقررات</button>
       <button class="btn" type="button" data-act="wcfg">إعدادات الأسبوع</button>
     </div>
     ${toolsPanel()}
@@ -257,7 +263,7 @@ function weekCard(sid, w) {
   }).join('');
   return `<div class="card">
     <div class="wk">
-      <div class="col"><h3>الإنجاز</h3>${items(achL(w).map(esc),'ach')}<div class="sub"><span>نسبة الانضباط</span><b>${pf(st.a)}</b></div><div class="bar"><i data-p="${st.a ?? 0}"></i></div></div>
+      <div class="col"><h3>الإنجاز</h3>${isOne(w) ? `<div class="item one"><div><span>مقررات الأسبوع</span>${coursesHTML(w)}</div>${seg(sid, w, 'ach', 0, st.k.ach[0], 'مقررات الأسبوع')}</div>${st.k.ach[0] === 4 ? achxInput(sid, w, st.k) : ''}` : items(achL(w).map(esc),'ach')}<div class="sub"><span>نسبة الانضباط</span><b>${pf(st.a)}</b></div><div class="bar"><i data-p="${st.a ?? 0}"></i></div></div>
       <div class="col"><h3>الحضور</h3>${items(attL(w),'att')}<div class="sub"><span>نسبة الحضور</span><b>${pf(st.t)}</b></div><div class="bar"><i data-p="${st.t ?? 0}"></i></div></div>
     </div>
     ${hifzBlock(sid, w)}
@@ -349,24 +355,24 @@ let pendingRender = false;
 
 // ——— صفحات إضافية: شريط التنقل، والحضور والغياب السريع، والملخص ———
 let cfgW = 1, cfgDraft = { ach: 2, att: 2 };
-let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = Math.max(0, parseInt(store.get('rwd-attday'), 10) || 0), sumWk = store.get('rwd-sumwk') === 'last' ? 'last' : 'cur';
+let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = Math.max(0, parseInt(store.get('rwd-attday'), 10) || 0), sumWk = ['last', 'month', 'all'].includes(store.get('rwd-sumwk')) ? store.get('rwd-sumwk') : 'cur';
 const wkOf = k => k === 'last' && CUR > 1 ? CUR - 1 : CUR;
 const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const wkChips = (attr, val) => `<div class="chips" role="group" aria-label="الأسبوع"><button type="button" class="chip${val === 'cur' ? ' on' : ''}" ${attr}="cur">هذا الأسبوع</button>${CUR > 1 ? `<button type="button" class="chip${val === 'last' ? ' on' : ''}" ${attr}="last">الأسبوع الماضي</button>` : ''}</div>`;
 const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [2, 'لم يحضر'], [3, 'معذور']];
-const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']];
+const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']], ACH_OPTS1 = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور'], [4, 'غير ذلك']];
 let achWk = store.get('rwd-achwk') === 'last' ? 'last' : 'cur', achI = Math.max(0, parseInt(store.get('rwd-achi'), 10) || 0);
 function achPage() {
-  const w = wkOf(achWk), d = Math.min(achI, cfgOf(wkOf(achWk)).ach - 1), q = ($('aq')?.value || '').trim();
+  const w = wkOf(achWk), one = isOne(w), d = one ? 0 : Math.min(achI, cfgOf(wkOf(achWk)).ach - 1), q = ($('aq')?.value || '').trim(), OPTS = one ? ACH_OPTS1 : ACH_OPTS;
   const vals = students.map(s => weekOf(s.id, w).ach[d]), c = v => vals.filter(x => x === v).length;
   const list = students.filter(s => !q || String(s.name).includes(q));
   return `${nav('ach')}<div class="weekbar"><h2>الإنجاز</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
     ${wkChips('data-hw', achWk)}
-    <div class="chips" role="group" aria-label="المقرر">${achL(w).map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-hi="${i}">${esc(t)}</button>`).join('')}</div>
-    <div class="attsum"><span class="as y"><b>${c(1)}</b>أنجز</span><span class="as n"><b>${c(2)}</b>لم ينجز</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
+    ${one ? `<div class="crsbox"><h3>مقررات ${wName(w)}</h3>${coursesHTML(w)}</div>` : `<div class="chips" role="group" aria-label="المقرر">${achL(w).map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-hi="${i}">${esc(t)}</button>`).join('')}</div>`}
+    <div class="attsum"><span class="as y"><b>${c(1)}</b>أنجز</span>${one ? `<span class="as l"><b>${c(4)}</b>غير ذلك</span>` : ''}<span class="as n"><b>${c(2)}</b>لم ينجز</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
     <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}</div>
     ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).ach[d];
-      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg a3" role="group" aria-label="إنجاز ${esc(s.name)}">${ACH_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="ach" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
+      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg ${one ? 'a4' : 'a3'}" role="group" aria-label="إنجاز ${esc(s.name)}">${OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="ach" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span>${one && v === 4 ? achxInput(s.id, w, weekOf(s.id, w)) : ''}</div>`; }).join('')}</div>`}
     <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
 }
 function attPage() {
@@ -382,33 +388,108 @@ function attPage() {
       return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg" role="group" aria-label="حضور ${esc(s.name)}">${ATT_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="att" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
     <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
 }
+const SUMP = { cur: 'هذا الأسبوع', last: 'الأسبوع الماضي', month: 'آخر شهر', all: 'كل الأسابيع' };
+const sumWeeks = k => { const r = (a, b) => { const o = []; for (let w = b; w >= a; w--) o.push(w); return o; }; return k === 'last' ? (CUR > 1 ? [CUR - 1] : []) : k === 'month' ? r(Math.max(1, CUR - 3), CUR) : k === 'all' ? r(1, CUR) : [CUR]; };
+const sumSpan = ws => ws.length === 1 ? `${wName(ws[0])} · ${wDates(ws[0])}` : `${wName(ws[ws.length - 1])} – ${wName(ws[0])} · ${ws.length} أسابيع`;
+// تصنيف إنجاز الطالب في أسبوع: أنجز كاملًا / غير ذلك (جزئي) / لم ينجز / معذور / بدون تسجيل
+const achCat = a => a.every(v => v === 0) ? 'u' : a.every(v => v === 1) ? 'y' : (a.includes(4) || a.includes(1)) ? 'l' : a.includes(3) ? 'e' : 'n';
+function sumData(ws) {
+  const N = students.length, units = [];
+  ws.forEach(w => students.forEach(s => units.push({ s, w, k: weekOf(s.id, w) })));
+  const ach = { y: 0, l: 0, n: 0, e: 0, u: 0 }, hif = { 1: 0, 2: 0, 3: 0, 0: 0 }, att = { 1: 0, 4: 0, 2: 0, 3: 0, 0: 0 };
+  units.forEach(x => { ach[achCat(x.k.ach)]++; hif[x.k.hifz.done]++; x.k.att.forEach(v => att[v]++); });
+  const days = ws.length === 1 ? attL(ws[0]).map((t, i) => { const c = { 1: 0, 4: 0, 2: 0, 3: 0, 0: 0 }; students.forEach(s => c[weekOf(s.id, ws[0]).att[i]]++); return { t, c }; }) : null;
+  const rows = students.map(s => ({ s, ...aggregate(s.id, ws) })).sort((a, b) => (b.g ?? -1) - (a.g ?? -1) || (a.s.order || 0) - (b.s.order || 0));
+  const avg = k => mean(rows.map(r => r[k]));
+  return { N, U: units.length, ach, hif, att, days, rows, avg: { t: avg('t'), a: avg('a'), h: avg('h'), g: avg('g') } };
+}
 function sumPage() {
-  const w = wkOf(sumWk), N = students.length, wk = students.map(s => ({ s, k: weekOf(s.id, w) }));
-  const row = (label, n, cls) => `<div class="srow ${cls || ''}"><span>${label}</span><b>${n}<small> من ${N}</small></b></div>`;
-  const big = (n, label) => `<div class="sbig"><b>${n}<small>/${N}</small></b><span>${label}</span></div>`;
-  const attCard = attL(w).map((t, i) => { const v = wk.map(x => x.k.att[i]), c = x => v.filter(y => y === x).length;
-    return `<div class="scard"><h3>الحضور · ${t}</h3>${big(c(1) + c(4), 'حضروا')}${row('حضر في الوقت', c(1), 'y')}${row('متأخر', c(4), 'l')}${row('لم يحضر', c(2), 'n')}${row('معذور', c(3), 'e')}${c(0) ? row('بدون تسجيل', c(0), 'u') : ''}</div>`; }).join('');
-  const full = wk.filter(x => x.k.ach.every(v => v === 1)).length;
-  const exA = wk.filter(x => !x.k.ach.every(v => v === 1) && x.k.ach.includes(3)).length;
-  const partial = wk.filter(x => x.k.ach.includes(1) && !x.k.ach.every(v => v === 1)).length;
-  const none = wk.filter(x => x.k.ach.every(v => v === 2)).length, unA = wk.filter(x => x.k.ach.every(v => v === 0)).length;
-  const h = v => wk.filter(x => x.k.hifz.done === v).length;
-  const exc = wk.filter(x => x.k.ach.includes(3) || x.k.att.includes(3) || x.k.hifz.done === 3);
-  return `${nav('sum')}<div class="weekbar"><h2>ملخص ${sumWk === 'last' ? 'الأسبوع الماضي' : 'هذا الأسبوع'}</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
-    ${wkChips('data-sw', sumWk)}
-    ${!N ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="sgrid">
-      ${attCard}
-      <div class="scard"><h3>الإنجاز</h3>${big(full, 'أتمّوا المقررين كاملين')}${row('إنجاز جزئي (لا يُحسب)', partial, 'l')}${row('لم ينجز', none, 'n')}${row('معذور', exA, 'e')}${unA ? row('بدون تسجيل', unA, 'u') : ''}</div>
-      <div class="scard"><h3>التحفيظ</h3>${big(h(1), 'التزموا بالتحفيظ')}${row('لم يلتزم', h(2), 'n')}${row('معذور', h(3), 'e')}${h(0) ? row('بدون تسجيل', h(0), 'u') : ''}</div>
-      <div class="scard"><h3>المعذورون</h3>${big(exc.length, 'طالب عنده عذر هذا الأسبوع')}${exc.length ? `<ul class="exl">${exc.map(x => { const where = [x.k.att.some(v => v === 3) ? 'الحضور' : '', x.k.ach.includes(3) ? 'الإنجاز' : '', x.k.hifz.done === 3 ? 'التحفيظ' : ''].filter(Boolean).join('، '); return `<li><a href="#${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a><small>${where}</small></li>`; }).join('')}</ul>` : ''}</div>
+  const ws = sumWeeks(sumWk), D = sumData(ws), N = D.N, U = D.U, one = ws.length === 1;
+  const row = (label, n, cls, of) => `<div class="srow ${cls || ''}"><span>${label}</span><b>${n}<small> من ${of}</small></b></div>`;
+  const big = (n, label, of) => `<div class="sbig"><b>${n}<small>/${of}</small></b><span>${label}</span></div>`;
+  const attCards = one ? D.days.map(({ t, c }) => `<div class="scard"><h3>الحضور · ${t}</h3>${big(c[1] + c[4], 'حضروا', N)}${row('حضر في الوقت', c[1], 'y', N)}${row('متأخر', c[4], 'l', N)}${row('لم يحضر', c[2], 'n', N)}${row('معذور', c[3], 'e', N)}${c[0] ? row('بدون تسجيل', c[0], 'u', N) : ''}</div>`).join('')
+    : (() => { const c = D.att, T = c[1] + c[4] + c[2] + c[3] + c[0]; return `<div class="scard"><h3>الحضور · كل الأيام</h3><div class="sbig"><b>${pf(D.avg.t)}</b><span>متوسط نسبة الحضور</span></div>${row('حضر في الوقت', c[1], 'y', T)}${row('متأخر', c[4], 'l', T)}${row('لم يحضر', c[2], 'n', T)}${row('معذور', c[3], 'e', T)}${c[0] ? row('بدون تسجيل', c[0], 'u', T) : ''}</div>`; })();
+  const a = D.ach, h = D.hif, unit = one ? '' : ' <small class="unit">(طالب × أسبوع)</small>';
+  const crs = one && isOne(ws[0]) ? `<div class="scard wide"><h3>مقررات ${wName(ws[0])}</h3>${coursesHTML(ws[0])}</div>` : '';
+  return `${nav('sum')}<div class="weekbar"><h2>ملخص ${SUMP[sumWk]}</h2><span class="dt">${ws.length ? sumSpan(ws) : ''}</span></div>
+    <div class="chips" role="group" aria-label="الفترة">${Object.entries(SUMP).filter(([k]) => k !== 'last' || CUR > 1).map(([k, t]) => `<button type="button" class="chip${k === sumWk ? ' on' : ''}" data-sw="${k}">${t}</button>`).join('')}</div>
+    ${N && ws.length ? `<div class="tools"><button class="btn pri" type="button" data-act="sumprint">🖨️ تصميم الملخص للطباعة والإرسال</button></div>` : ''}
+    ${!N ? '<p class="empty">لا يوجد طلاب بعد.</p>' : !ws.length ? '<p class="empty">لا توجد أسابيع في هذه الفترة.</p>' : `<div class="sgrid">
+      ${crs}${attCards}
+      <div class="scard"><h3>الإنجاز${unit}</h3>${big(a.y, one ? 'أنجزوا كاملًا' : 'إنجاز كامل', U)}${row('غير ذلك (إنجاز جزئي)', a.l, 'l', U)}${row('لم ينجز', a.n, 'n', U)}${row('معذور', a.e, 'e', U)}${a.u ? row('بدون تسجيل', a.u, 'u', U) : ''}</div>
+      <div class="scard"><h3>التحفيظ${unit}</h3>${big(h[1], 'التزموا بالتحفيظ', U)}${row('لم يلتزم', h[2], 'n', U)}${row('معذور', h[3], 'e', U)}${h[0] ? row('بدون تسجيل', h[0], 'u', U) : ''}</div>
     </div>`}`;
+}
+// ——— تصميم الملخص (صورة للطباعة أو الإرسال) ———
+async function makeSummary() {
+  const ws = sumWeeks(sumWk); if (!ws.length || !students.length) return;
+  const D = sumData(ws), one = ws.length === 1, W = 1240, M = 80, F = '"IBM Plex Sans Arabic", system-ui, sans-serif';
+  try { await Promise.all([document.fonts.load('700 40px "IBM Plex Sans Arabic"'), document.fonts.load('400 30px "IBM Plex Sans Arabic"')]); } catch (e) {}
+  let logo = null; try { logo = await loadImg('logo-cream.png'); } catch (e) {}
+  const c = document.createElement('canvas'); c.width = W; c.height = 9000; const x = c.getContext('2d');
+  const C = { navy: '#1F2A66', blue: '#4A5AA8', gold: '#FFCF63', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', soft: '#EEF0FA', y: '#4A5AA8', l: '#F2994A', n: '#E07A5F', e: '#E0A93A', u: '#B9BFDA' };
+  const txt = (t, px, y, size, weight, color, align = 'right', dir = 'rtl') => { x.direction = dir; x.textAlign = align; x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.fillText(String(t), px, y); };
+  const num = (t, px, y, size, weight, color, align = 'center') => txt(t, px, y, size, weight, color, align, 'ltr');
+  const fit = (t, maxW, size, weight = 400) => { x.font = `${weight} ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
+  const rr = (X, Y, w, h, r, fill) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = fill; x.fill(); };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height);
+  // الرأس
+  x.fillStyle = C.navy; x.fillRect(0, 0, W, 250); x.fillStyle = C.gold; x.fillRect(0, 250, W, 10);
+  let tx = W - M; if (logo) { const lh = 160, lw = logo.width * lh / logo.height; x.drawImage(logo, W - M - lw, 45, lw, lh); tx = W - M - lw - 40; }
+  txt('ملخص رواد المسار المكثف', tx, 112, 48, 700, '#fff');
+  txt(`${SUMP[sumWk]} · ${sumSpan(ws)}`, tx, 172, 28, 400, C.gold);
+  if (one && hDates(ws[0])) txt(hDates(ws[0]), tx, 214, 24, 400, '#C9CFEA');
+  let y = 300;
+  // البطاقات الأربع
+  const tiles = [['نسبة الالتزام العامة', D.avg.g, true], ['الحضور', D.avg.t], ['الإنجاز', D.avg.a], ['التحفيظ', D.avg.h]];
+  const tw = (W - 2 * M - 3 * 20) / 4;
+  tiles.forEach(([l, v, main], i) => { const X = W - M - (i + 1) * tw - i * 20; rr(X, y, tw, 150, 22, main ? C.navy : C.soft); num(pf(v), X + tw / 2, y + 82, 54, 700, main ? C.gold : C.navy); txt(l, X + tw / 2, y + 124, 24, 600, main ? '#fff' : C.mute, 'center'); });
+  y += 150 + 30;
+  txt(`عدد الطلاب: ${D.N}`, W - M, y + 10, 26, 600, C.mute); y += 40;
+  // شريط توزيع
+  const section = t => { y += 30; x.fillStyle = C.soft; x.fillRect(M, y, W - 2 * M, 60); x.fillStyle = C.gold; x.fillRect(W - M - 10, y, 10, 60); txt(t, W - M - 30, y + 41, 30, 700, C.navy); y += 60; };
+  const dist = (label, parts) => { // parts: [[name,count,color]]
+    const tot = parts.reduce((a, p) => a + p[1], 0) || 1; y += 24;
+    if (label) { txt(label, W - M, y + 26, 26, 700, C.ink); y += 40; }
+    let X = W - M; const BW = W - 2 * M;
+    parts.forEach(([, n, col]) => { const w = BW * n / tot; if (w > 0) { x.fillStyle = col; x.fillRect(X - w, y, w, 26); X -= w; } });
+    y += 26 + 34; let lx = W - M;
+    parts.forEach(([name, n, col]) => { if (!n && name === 'بدون تسجيل') return; rr(lx - 22, y - 20, 22, 22, 6, col); const t = `${name}: ${n}`; txt(t, lx - 32, y, 24, 400, C.ink); x.font = `400 24px ${F}`; lx -= x.measureText(t).width + 70; });
+    y += 20;
+  };
+  section('الحضور');
+  if (one) D.days.forEach(({ t, c: k }) => dist(`${t} — حضر ${k[1] + k[4]} من ${D.N}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]));
+  else { const k = D.att; dist(`كل أيام الفترة — متوسط الحضور ${pf(D.avg.t)}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]); }
+  section('الإنجاز');
+  if (one && isOne(ws[0])) { const cs = coursesOf(ws[0]); if (cs.length) { y += 20; cs.forEach((t, i) => { y += 42; txt(`${i + 1}. ` + fit(t, W - 2 * M - 20, 26), W - M - 10, y, 26, 400, C.ink); }); y += 6; } }
+  { const a = D.ach; dist(one ? `أنجز ${a.y} من ${D.N}` : `إنجاز كامل في ${a.y} من ${D.U} (طالب × أسبوع)`, [['أنجز', a.y, C.y], ['غير ذلك', a.l, C.l], ['لم ينجز', a.n, C.n], ['معذور', a.e, C.e], ['بدون تسجيل', a.u, C.u]]); }
+  section('التحفيظ');
+  { const h = D.hif; dist(one ? `التزم ${h[1]} من ${D.N}` : `التزام في ${h[1]} من ${D.U} (طالب × أسبوع)`, [['التزم', h[1], C.y], ['لم يلتزم', h[2], C.n], ['معذور', h[3], C.e], ['بدون تسجيل', h[0], C.u]]); }
+  // جدول الطلاب
+  section('نِسب الطلاب');
+  const cols = [['الإجمالي', 150], ['التحفيظ', 140], ['الإنجاز', 140], ['الحضور', 140]];
+  const nameR = W - M - 70, colX = []; { let X = M; cols.forEach(([, w]) => { colX.push(X + w / 2); X += w; }); }
+  y += 50; txt('#', W - M - 20, y, 22, 700, C.mute, 'center'); txt('الطالب', nameR, y, 22, 700, C.mute); cols.forEach(([t], i) => txt(t, colX[i], y, 22, 700, C.mute, 'center'));
+  y += 16; x.fillStyle = C.line; x.fillRect(M, y, W - 2 * M, 2);
+  D.rows.forEach((r, i) => {
+    const RH = 52; if (i % 2) { x.fillStyle = '#F7F8FD'; x.fillRect(M, y + 2, W - 2 * M, RH); }
+    y += RH; num(String(i + 1), W - M - 20, y - 16, 22, 600, C.mute);
+    txt(fit(r.s.name, nameR - M - 600, 26, 600), nameR, y - 16, 26, 600, C.ink);
+    [r.g, r.h, r.a, r.t].forEach((v, k) => { const col = v === null || v === undefined ? C.mute : v >= 80 ? C.y : v >= 60 ? C.l : C.n; num(pf(v), colX[k], y - 16, k === 0 ? 28 : 24, 700, k === 0 ? col : C.ink); });
+  });
+  y += 30;
+  // التذييل
+  const H = y + 90; x.fillStyle = C.gold; x.fillRect(0, H - 70, W, 70);
+  const d = new Date(); txt('مسار الرواد · المسار المكثف', W - M, H - 26, 24, 600, C.navy); num(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`, M, H - 26, 24, 400, C.navy, 'left');
+  const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d').drawImage(c, 0, 0);
+  out.toBlob(b => { if (b) showReport(b, `ملخص-الرواد-${SUMP[sumWk].replace(/\s+/g, '-')}.png`); else toast('تعذّر إنشاء الصورة'); }, 'image/png');
 }
 function render() {
   if (!ready) return;
   const id = decodeURIComponent(location.hash.slice(1));
   const s = students.find(x => x.id === id);
   const focus = document.activeElement;
-  if (focus && (focus.tagName === 'TEXTAREA' || focus.classList.contains('hz') || focus.closest?.('.panel')) ) { pendingRender = true; return; }
+  if (focus && (focus.tagName === 'TEXTAREA' || focus.classList.contains('hz') || focus.classList.contains('achx') || focus.closest?.('.panel')) ) { pendingRender = true; return; }
   const open = [...app.querySelectorAll('details[open]')].map(d => d.dataset.w);
   const qFocus = focus?.id === 'q' || focus?.id === 'aq', qid = focus?.id, pos = qFocus ? focus.selectionStart : 0;
   app.innerHTML = s ? student(s) : id === 'att' ? attPage() : id === 'ach' ? achPage() : id === 'sum' ? sumPage() : nav('') + home(); app.classList.toggle('wide', !s);
@@ -480,6 +561,13 @@ app.addEventListener('input', e => {
     timers['h' + sid + w] = setTimeout(() => { saveHifz(sid, w); }, 700);
     return;
   }
+  if (e.target.classList.contains('achx')) {
+    const t = e.target, sid = t.dataset.sid, w = +t.dataset.w;
+    setLocal(sid, w, wk => { wk.achx = t.value; }); busyNotes[sid] = true;
+    clearTimeout(timers['x' + sid + w]);
+    timers['x' + sid + w] = setTimeout(() => enqueue({ t: 'achx', sid, w, text: t.value.slice(0, 200) }, () => { busyNotes[sid] = false; }), 700);
+    return;
+  }
   const t = e.target; if (t.tagName !== 'TEXTAREA' || !t.dataset.sid) return;
   const sid = t.dataset.sid, w = +t.dataset.w, key = sid + '-' + w;
   setLocal(sid, w, wk => { wk.note = t.value; });
@@ -491,11 +579,11 @@ app.addEventListener('input', e => {
     enqueue({ t: 'note', sid, w, note: t.value.slice(0, 3000) }, () => { const e2 = $('sv-' + w); if (e2) e2.textContent = 'تم الحفظ'; busyNotes[sid] = false; });
   }, 700);
 });
-app.addEventListener('focusout', e => { if ((e.target.tagName === 'TEXTAREA' || e.target.classList.contains('hz') || e.target.closest('.panel')) && pendingRender) { pendingRender = false; setTimeout(render, 0); } });
-addEventListener('hashchange', () => { panel = null; confirmDel = null; plink = null; confirmRot = false; render(); scrollTo(0, 0); });
+app.addEventListener('focusout', e => { if ((e.target.tagName === 'TEXTAREA' || e.target.classList.contains('hz') || e.target.classList.contains('achx') || e.target.closest('.panel')) && pendingRender) { pendingRender = false; setTimeout(render, 0); } });
+addEventListener('hashchange', () => { const ae = document.activeElement; if (ae && ae !== document.body) ae.blur?.(); pendingRender = false; panel = null; confirmDel = null; plink = null; confirmRot = false; render(); scrollTo(0, 0); });
 app.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'cfgW') { cfgW = +t.value; const c = cfgOf(cfgW); cfgDraft = { ach: c.ach, att: c.att }; $('stA').textContent = c.ach; $('stT').textContent = c.att; return; }
+  if (t.id === 'cfgW') { cfgW = +t.value; const c = cfgOf(cfgW); cfgDraft = { ach: c.ach, att: c.att }; $('stT').textContent = c.att; const cw = $('crsWrap'); if (cw) cw.innerHTML = crsField(cfgW); return; }
   if (t.id === 'sort') { sortMode = t.value; store.set('rwd-sort', sortMode); render(); return; }
   if (t.classList.contains('hzType')) {
     const sid = t.dataset.sid, w = +t.dataset.w, before = weekOf(sid, w).hifz.type;
@@ -540,6 +628,7 @@ async function doAct(a, el) {
     return;
   }
   if (a === 'report') { await makeReport(el.dataset.sid, +el.dataset.w); return; }
+  if (a === 'sumprint') { el.disabled = true; try { await makeSummary(); } finally { el.disabled = false; } return; }
 }
 app.addEventListener('submit', async e => {
   e.preventDefault();
@@ -553,7 +642,7 @@ app.addEventListener('submit', async e => {
       if (achLabels.some(x => !x)) return;
       const d = await api('settings', { achLabels }); applySettings(d.settings); toast('تم حفظ أسماء المقررات');
     } else if (f.id === 'wcfgForm') {
-      const d = await api('week-cfg', { w: cfgW, ach: cfgDraft.ach, att: cfgDraft.att }); applySettings(d.settings); toast('تم حفظ إعدادات ' + wName(cfgW));
+      const courses = ($('crsT')?.value || '').split('\n').map(x => x.trim()).filter(Boolean); const d = await api('week-cfg', { w: cfgW, ach: Math.max(1, cfgDraft.ach), att: cfgDraft.att, courses }); applySettings(d.settings); toast('تم حفظ إعدادات ' + wName(cfgW));
     } else if (f.id === 'renameForm') {
       const name = $('rnName').value.trim(); if (!name) return;
       const d = await api('student-rename', { sid: f.dataset.sid, name }); students = d.students; toast('تم تعديل الاسم');
@@ -566,7 +655,7 @@ app.addEventListener('submit', async e => {
 // تحديث تلقائي لرؤية تعديلات المشرفين الآخرين
 async function refresh() {
   if (!ready || document.hidden || Q.length || qBusy || Object.values(busyNotes).some(Boolean)) return;
-  const ae = document.activeElement; if (panel || (ae && (ae.tagName === 'TEXTAREA' || ae.classList.contains('hz')))) return;
+  const ae = document.activeElement; if (panel || (ae && (ae.tagName === 'TEXTAREA' || ae.classList.contains('hz') || ae.classList.contains('achx')))) return;
   try { const d = await api('data'); students = d.students || students; records = d.records || records; applySettings(d.settings); CUR = Math.max(1, Math.floor((today() - START + DAY) / (7*DAY)) + 1); render(); } catch (e) {}
 }
 setInterval(refresh, 60000);
@@ -599,11 +688,11 @@ async function makeReport(sid, w) {
   if (hDates(w)) { txt(hDates(w), W - M, y, 28, 400, C.mute); y += 30; }
   y += 30;
   const fit = (t, maxW, size) => { x.font = `400 ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
-  const mark = (v, cx, cy) => {
+  const mark = (v, cx, cy, ach) => {
     x.beginPath(); x.arc(cx, cy, 24, 0, Math.PI * 2);
     if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else if (v === 4) { x.fillStyle = '#F2994A'; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
     if (v === 1 || v === 2) { x.font = `700 30px ${F}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'ltr'; x.fillText(v === 1 ? '✓' : '✗', cx, cy + 11); }
-    if (v === 3 || v === 4) { x.font = `700 ${v === 4 ? 15 : 18}px ${F}`; x.fillStyle = v === 4 ? '#FFFFFF' : '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(v === 4 ? 'تأخر' : 'عذر', cx, cy + 6); }
+    if (v === 3 || v === 4) { x.font = `700 ${v === 4 ? 15 : 18}px ${F}`; x.fillStyle = v === 4 ? '#FFFFFF' : '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(v === 4 ? (ach ? 'جزئي' : 'تأخر') : 'عذر', cx, cy + 6); }
   };
   // عمود: الإنجاز يمين والحضور يسار
   const CW = (W - 2 * M - 40) / 2;
@@ -612,13 +701,13 @@ async function makeReport(sid, w) {
     x.fillStyle = C.soft; x.fillRect(L, yy, CW, 62);
     txt(title, right - 22, yy + 43, 32, 700, C.teal); yy += 62;
     labels.forEach((l, i) => {
-      yy += RH; txt(fit(l, CW - 110, 30), right - 22, yy, 30, 400, C.ink); mark(vals[i], L + 44, yy - 10);
+      yy += RH; txt(fit(l, CW - 110, 30), right - 22, yy, 30, 400, C.ink); mark(vals[i], L + 44, yy - 10, title === 'الإنجاز');
       x.fillStyle = C.line; x.fillRect(L, yy + 24, CW, 2);
     });
     yy += 72; txt(pctLabel, right - 22, yy, 28, 400, C.mute); num(pf(pctVal), L + 22, yy, 34, 700, C.ink);
     return yy + 40;
   };
-  const yA = column('الإنجاز', achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
+  const yA = column('الإنجاز', isOne(w) && k.ach[0] === 4 && k.achx ? ['غير ذلك: ' + k.achx] : achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
   const yB = column('الحضور', attL(w), k.att, 'نسبة الحضور', st.t, M + CW, y);
   y = Math.max(yA, yB) + 10;
   // التحفيظ: صف واحد بعرض الصفحة

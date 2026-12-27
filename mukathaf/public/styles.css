@@ -423,3 +423,16 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 .stp .btn{width:44px;height:44px;padding:0;font-size:22px}
 .stp b{min-width:28px;text-align:center;font-size:22px;font-family:Lalezar,serif;font-weight:400}
 .panel select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--box);border-radius:10px;background:var(--bg);color:var(--ink)}
+/* مقررات الأسبوع: بند واحد */
+.crs{margin:6px 0 0;padding:0 18px 0 0;font-size:14px;line-height:1.7;color:var(--ink,inherit)}
+.crs.none{padding:0;color:var(--mute);font-size:13px}
+.item.one{align-items:flex-start;flex-wrap:wrap}
+.item.one>div{flex:1 1 220px;min-width:0}
+.crsbox{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;margin:10px 0}
+.crsbox h3{margin:0;font-family:Lalezar,serif;font-weight:400;font-size:19px;color:var(--brand,#4A5AA8)}
+.arow .achx,.card .achx{flex-basis:100%;width:100%;font:inherit;font-size:14px;padding:9px 12px;border-radius:12px;border:1.5px solid #F2994A;background:transparent;color:inherit;margin-top:8px}
+.arow{flex-wrap:wrap}
+.aseg.a4 .opt.o4,.seg .opt.o4{white-space:nowrap}
+.scard.wide{grid-column:1/-1}
+.scard h3 .unit{font-family:inherit;font-size:12px;color:var(--mute)}
+@media(max-width:560px){.aseg.a4{grid-template-columns:repeat(4,1fr)}}
