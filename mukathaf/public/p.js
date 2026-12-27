@@ -74,7 +74,7 @@ function weekCard(w) {
   const tot = cnt(k.ach) + cnt(k.att) + (hd === 1 ? 1 : 0), pg = pages(w);
   return `<section class="pweek"><h3>${wName(w)}${w === CUR ? ' <small class="pkick">(الأسبوع الحالي)</small>' : ''}</h3><p class="dts">${wDates(w)} · ${hDates(w)}</p>
     <div class="pbars">${mrow('إنجاز', cnt(k.ach) + '/' + k.ach.length, ag.a, 'k-a')}${mrow('حضور', cnt(k.att) + '/' + k.att.length, ag.t, 'k-t')}${mrow('تحفيظ', MARK[hd] || '—', ag.h, 'k-h')}${mrow('الإجمالي', tot + '/5', ag.g, 'k-g ' + LV(ag.g))}</div>
-    <div class="pdet"><div><h4>الإنجاز</h4>${achL(w).map((l, i) => item(l, k.ach[i]).replace('>تأخر<', '>جزئي<')).join('')}${w >= 2 && k.ach[0] === 4 ? `<p class="pnote">أنجز ${k.achp.length} من ${crsList(w).length}: ${esc(crsList(w).filter((_, i) => k.achp.includes(i)).join('، ') || '—')}</p>` : ''}</div><div><h4>الحضور</h4>${attL(w).map((l, i) => item(l, k.att[i])).join('')}</div>
+    <div class="pdet"><div><h4>الإنجاز</h4>${achL(w).map((l, i) => item(l, k.ach[i]).replace('>تأخر<', '>جزئي<')).join('')}${w >= 2 && k.ach[0] === 4 ? `<p class="pnote">أنجز ${k.achp.length} من ${crsList(w).length}: ${esc(crsList(w).filter((_, i) => k.achp.includes(i)).join('، ') || '—')}${k.achx ? '<br>ملاحظة: ' + esc(k.achx) : ''}</p>` : ''}</div><div><h4>الحضور</h4>${attL(w).map((l, i) => item(l, k.att[i])).join('')}</div>
     <div class="phz"><div class="pit"><span><b>التحفيظ</b></span><span class="mk ${MC[hd] || ''}">${MARK[hd] || '—'}</span></div>${pg ? `<div class="pg">${pg}</div>` : ''}</div></div>
   </section>`;
 }

@@ -196,7 +196,7 @@ function toolsPanel() {
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
 const cnt = a => a.filter(v => v === 1 || v === 4).length;
 const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
-const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b></div>`; };
+const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b><input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(k.achx || '')}" autocomplete="off" aria-label="ملاحظة على الإنجاز"></div>`; };
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
 }
@@ -714,7 +714,7 @@ async function makeReport(sid, w) {
     yy += 72; txt(pctLabel, right - 22, yy, 28, 400, C.mute); num(pf(pctVal), L + 22, yy, 34, 700, C.ink);
     return yy + 40;
   };
-  const yA = column('الإنجاز', isOne(w) && k.ach[0] === 4 ? ['أنجز: ' + (crsList(w).filter((_, i) => (k.achp || []).includes(i)).join('، ') || '—')] : achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
+  const yA = column('الإنجاز', isOne(w) && k.ach[0] === 4 ? ['أنجز: ' + (crsList(w).filter((_, i) => (k.achp || []).includes(i)).join('، ') || '—')].concat(k.achx ? ['ملاحظة: ' + k.achx] : []) : achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
   const yB = column('الحضور', attL(w), k.att, 'نسبة الحضور', st.t, M + CW, y);
   y = Math.max(yA, yB) + 10;
   // التحفيظ: صف واحد بعرض الصفحة
