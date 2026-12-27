@@ -199,7 +199,7 @@ const cnt = a => a.filter(v => v === 1 || v === 4 || v === 5).length;
 const achTotal = w => isOne(w) ? crsList(w).length : cfgOf(w).ach;
 const achDone = (k, w) => !isOne(w) ? cnt(k.ach) : k.ach[0] === 1 ? achTotal(w) : k.ach[0] === 4 ? (k.achp || []).filter(i => i < achTotal(w)).length : 0;
 const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر', 5: 'تأخر بعذر' };
-const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b><input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(k.achx || '')}" autocomplete="off" aria-label="ملاحظة على الإنجاز"></div>`; };
+const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length} · ${Math.round(L.filter((_, i) => on.has(i)).length / (L.length || 1) * 100)}%</b><input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(k.achx || '')}" autocomplete="off" aria-label="ملاحظة على الإنجاز"></div>`; };
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
 }
@@ -407,7 +407,8 @@ function sumData(ws) {
   const days = ws.length === 1 ? attL(ws[0]).map((t, i) => { const c = { 1: 0, 4: 0, 5: 0, 2: 0, 3: 0, 0: 0 }; students.forEach(s => c[weekOf(s.id, ws[0]).att[i]]++); return { t, c }; }) : null;
   const rows = students.map(s => ({ s, ...aggregate(s.id, ws) })).sort((a, b) => (b.g ?? -1) - (a.g ?? -1) || (a.s.order || 0) - (b.s.order || 0));
   const avg = k => mean(rows.map(r => r[k]));
-  return { N, U: units.length, ach, hif, att, days, rows, avg: { t: avg('t'), a: avg('a'), h: avg('h'), g: avg('g') } };
+  const pv = units.filter(x => isOne(x.w) && x.k.ach[0] === 4).map(x => Math.round(partFrac(x.k, x.w) * 100)), partAvg = pv.length ? mean(pv) : null;
+  return { N, U: units.length, ach, hif, att, days, rows, partAvg, avg: { t: avg('t'), a: avg('a'), h: avg('h'), g: avg('g') } };
 }
 function sumPage() {
   const ws = sumWeeks(sumWk), D = sumData(ws), N = D.N, U = D.U, one = ws.length === 1;
@@ -422,7 +423,7 @@ function sumPage() {
     ${N && ws.length ? `<div class="tools"><button class="btn pri" type="button" data-act="sumprint">🖨️ تصميم الملخص للطباعة والإرسال</button></div>` : ''}
     ${!N ? '<p class="empty">لا يوجد طلاب بعد.</p>' : !ws.length ? '<p class="empty">لا توجد أسابيع في هذه الفترة.</p>' : `<div class="sgrid">
       ${crs}${attCards}
-      <div class="scard"><h3>الإنجاز${unit}</h3>${big(a.y, one ? 'أنجزوا كاملًا' : 'إنجاز كامل', U)}${row('غير ذلك (إنجاز جزئي)', a.l, 'l', U)}${row('لم ينجز', a.n, 'n', U)}${row('معذور', a.e, 'e', U)}${a.u ? row('بدون تسجيل', a.u, 'u', U) : ''}</div>
+      <div class="scard"><h3>الإنجاز${unit}</h3><div class="sbig"><b>${pf(D.avg.a)}</b><span>نسبة إنجاز المجموعة</span></div>${row(one ? 'أنجزوا كاملًا' : 'إنجاز كامل', a.y, 'y', U)}${row('غير ذلك (إنجاز جزئي)' + (D.partAvg !== null ? ` · متوسطه ${pf(D.partAvg)}` : ''), a.l, 'l', U)}${row('لم ينجز', a.n, 'n', U)}${row('معذور', a.e, 'e', U)}${a.u ? row('بدون تسجيل', a.u, 'u', U) : ''}</div>
       <div class="scard"><h3>التحفيظ${unit}</h3>${big(h[1], 'التزموا بالتحفيظ', U)}${row('لم يلتزم', h[2], 'n', U)}${row('معذور', h[3], 'e', U)}${h[0] ? row('بدون تسجيل', h[0], 'u', U) : ''}</div>
     </div>`}`;
 }
@@ -468,7 +469,7 @@ async function makeSummary() {
   else { const k = D.att; dist(`كل أيام الفترة — متوسط الحضور ${pf(D.avg.t)}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['تأخر بعذر', k[5], C.x], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]); }
   section('الإنجاز');
   if (one && isOne(ws[0])) { const cs = coursesOf(ws[0]); if (cs.length) { y += 20; cs.forEach((t, i) => { y += 42; txt(`${i + 1}. ` + fit(t, W - 2 * M - 20, 26), W - M - 10, y, 26, 400, C.ink); }); y += 6; } }
-  { const a = D.ach; dist(one ? `أنجز ${a.y} من ${D.N}` : `إنجاز كامل في ${a.y} من ${D.U} (طالب × أسبوع)`, [['أنجز', a.y, C.y], ['غير ذلك', a.l, C.l], ['لم ينجز', a.n, C.n], ['معذور', a.e, C.e], ['بدون تسجيل', a.u, C.u]]); }
+  { const a = D.ach; dist((one ? `أنجز كاملًا ${a.y} من ${D.N}` : `إنجاز كامل في ${a.y} من ${D.U} (طالب × أسبوع)`) + ` — نسبة الإنجاز ${pf(D.avg.a)}` + (D.partAvg !== null ? ` (الجزئي متوسطه ${pf(D.partAvg)})` : ''), [['أنجز', a.y, C.y], ['غير ذلك', a.l, C.l], ['لم ينجز', a.n, C.n], ['معذور', a.e, C.e], ['بدون تسجيل', a.u, C.u]]); }
   section('التحفيظ');
   { const h = D.hif; dist(one ? `التزم ${h[1]} من ${D.N}` : `التزام في ${h[1]} من ${D.U} (طالب × أسبوع)`, [['التزم', h[1], C.y], ['لم يلتزم', h[2], C.n], ['معذور', h[3], C.e], ['بدون تسجيل', h[0], C.u]]); }
   // جدول الطلاب
