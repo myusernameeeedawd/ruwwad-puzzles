@@ -36,7 +36,7 @@ function cleanName(v) {
   const n = v.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
   return n.length >= 1 && n.length <= 60 ? n : null;
 }
-const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3, 4].includes(a[i]))) ? a[i] : 0);
+const fixN = (a, n, late) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && ([1, 2, 3, 4, 5].includes(a[i]))) ? a[i] : 0);
 const cleanCourses = a => Array.isArray(a) ? a.map(x => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '').filter(Boolean).slice(0, 10) : [];
 const lenOf = (a, max) => Math.min(max, Math.max(2, Array.isArray(a) ? a.length : 0));
 const cleanWeek = r => ({ ach: fixN(r && r.ach, lenOf(r && r.ach, N_ACH)), att: fixN(r && r.att, lenOf(r && r.att, N_ATT), true), note: typeof (r && r.note) === 'string' ? r.note.slice(0, MAX_NOTE) : '', achx: typeof (r && r.achx) === 'string' ? r.achx.slice(0, 200) : '', achp: Array.isArray(r && r.achp) ? r.achp.filter(n => Number.isInteger(n) && n >= 0 && n < N_ACH) : [], hifz: { done: [1, 2, 3].includes(r && r.hifz && r.hifz.done) ? r.hifz.done : 0 } });
@@ -148,7 +148,7 @@ module.exports = async (req, res) => {
       let n = 0; const rows = {};
       for (const o of ops) {
         if (!okW(o)) continue;
-        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= 4
+        const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= (o.k === 'att' ? 5 : 4)
           : o.t === 'hifz' ? Number.isInteger(o.done) && o.done >= 0 && o.done <= 3
           : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE
           : o.t === 'achx' ? typeof o.text === 'string' && o.text.length <= 200

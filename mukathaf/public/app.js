@@ -121,7 +121,7 @@ $('themeBtn').addEventListener('click', () => {
 $('logout').addEventListener('click', async () => { try { await api('logout', {}); } catch (e) {} showGate(); location.hash = ''; });
 
 // ——— الحسابات ———
-const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
+const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4,5].includes(a[i])) ? a[i] : 0);
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
@@ -138,15 +138,15 @@ const toNum = v => String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨
 const EXC = 12;
 // التأخر (٤) في الحضور: يُحسب حضورًا بنصف الدرجة
 const LATE = 0.5;
-const pct = a => { const n = a.filter(v => v === 1 || v === 2 || v === 4).length, e = a.filter(v => v === 3).length; if (!n && !e) return null; const base = n ? (a.filter(v => v === 1).length + LATE * a.filter(v => v === 4).length) / n * 100 : 100; return Math.max(0, Math.round(base - EXC * e)); };
+const pct = a0 => { const a = a0.map(v => v === 5 ? 1 : v), n = a.filter(v => v === 1 || v === 2 || v === 4).length, e = a.filter(v => v === 3).length; if (!n && !e) return null; const base = n ? (a.filter(v => v === 1).length + LATE * a.filter(v => v === 4).length) / n * 100 : 100; return Math.max(0, Math.round(base - EXC * e)); };
 // درجة التحفيظ في الالتزام العام: المقدار من المطلوب، وإلا علامة الإنجاز
 const hifzScore = (sid, w) => { const d = weekOf(sid, w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 const stats = (sid, w) => { const k = weekOf(sid, w), a = isOne(w) && k.ach[0] === 4 ? Math.round(partFrac(k, w) * 100) : pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
 const pf = v => v === null || v === undefined ? '—' : v + '%';
-const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : '';
+const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : v === 5 ? 'x' : '';
 const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
-const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${(key === 'att' ? [[1,'✓','حاضر'],[4,'تأخر','متأخر'],[2,'✗','غائب'],[3,'عذر','معذور']] : isOne(w) && key === 'ach' ? [[1,'✓','أنجز'],[2,'✗','لم ينجز'],[3,'عذر','معذور'],[4,'غير ذلك','غير ذلك']] : [[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']]).map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
+const seg = (sid, w, key, i, v, label) => `<span class="seg" role="group" aria-label="${label}">${(key === 'att' ? [[1,'✓','حاضر'],[4,'تأخر','متأخر'],[5,'تأخر بعذر','تأخر بعذر'],[2,'✗','غائب'],[3,'عذر','معذور']] : isOne(w) && key === 'ach' ? [[1,'✓','أنجز'],[2,'✗','لم ينجز'],[3,'عذر','معذور'],[4,'غير ذلك','غير ذلك']] : [[1,'✓','منجز'],[2,'✗','غير منجز'],[3,'عذر','معذور']]).map(([val, t, al]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-k="${key}" data-i="${i}" data-v="${val}" aria-pressed="${v === val}" aria-label="${al}">${t}</button>`).join('')}</span>`;
 function setLocal(sid, w, fn) {
   const rec = records[sid] || { weeks: {} }; rec.weeks = rec.weeks || {};
   const k = weekOf(sid, w); fn(k); rec.weeks[w] = k; records[sid] = rec;
@@ -194,11 +194,11 @@ function toolsPanel() {
   return '';
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
-const cnt = a => a.filter(v => v === 1 || v === 4).length;
+const cnt = a => a.filter(v => v === 1 || v === 4 || v === 5).length;
 // عدد المقررات المنجزة من مجموعها (في نظام البند الواحد يُحسب كل مقرر)
 const achTotal = w => isOne(w) ? crsList(w).length : cfgOf(w).ach;
 const achDone = (k, w) => !isOne(w) ? cnt(k.ach) : k.ach[0] === 1 ? achTotal(w) : k.ach[0] === 4 ? (k.achp || []).filter(i => i < achTotal(w)).length : 0;
-const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
+const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر', 5: 'تأخر بعذر' };
 const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b><input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(k.achx || '')}" autocomplete="off" aria-label="ملاحظة على الإنجاز"></div>`; };
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
@@ -308,7 +308,7 @@ function periodWeeks() {
 }
 // تجميع فترة: الإنجاز والحضور من مجموع الخانات، وكل عذر ينقص 12% موزعة على أسابيع الفترة، والتحفيظ متوسط الأسابيع
 function aggregate(sid, weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(sid, w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += key === 'ach' && isOne(w) ? partFrac(wk, w) : LATE; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(sid, w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && isOne(w) ? partFrac(wk, w) : LATE; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(w => hifzScore(sid, w)));
   return { a, t, h, g: mean([a, t, h]) };
 }
@@ -365,7 +365,7 @@ let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = Math.ma
 const wkOf = k => k === 'last' && CUR > 1 ? CUR - 1 : CUR;
 const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const wkChips = (attr, val) => `<div class="chips" role="group" aria-label="الأسبوع"><button type="button" class="chip${val === 'cur' ? ' on' : ''}" ${attr}="cur">هذا الأسبوع</button>${CUR > 1 ? `<button type="button" class="chip${val === 'last' ? ' on' : ''}" ${attr}="last">الأسبوع الماضي</button>` : ''}</div>`;
-const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [2, 'لم يحضر'], [3, 'معذور']];
+const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [5, 'تأخر بعذر'], [2, 'لم يحضر'], [3, 'معذور']];
 const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']], ACH_OPTS1 = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور'], [4, 'غير ذلك']];
 let achWk = store.get('rwd-achwk') === 'last' ? 'last' : 'cur', achI = Math.max(0, parseInt(store.get('rwd-achi'), 10) || 0);
 function achPage() {
@@ -388,10 +388,10 @@ function attPage() {
   return `${nav('att')}<div class="weekbar"><h2>الحضور والغياب</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
     ${wkChips('data-aw', attWk)}
     <div class="chips" role="group" aria-label="اليوم">${attL(w).map((t, i) => `<button type="button" class="chip${i === d ? ' on' : ''}" data-ad="${i}">${t}</button>`).join('')}</div>
-    <div class="attsum"><span class="as y"><b>${c(1)}</b>حضر</span><span class="as l"><b>${c(4)}</b>متأخر</span><span class="as n"><b>${c(2)}</b>لم يحضر</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
+    <div class="attsum"><span class="as y"><b>${c(1)}</b>حضر</span><span class="as l"><b>${c(4)}</b>متأخر</span><span class="as x"><b>${c(5)}</b>تأخر بعذر</span><span class="as n"><b>${c(2)}</b>لم يحضر</span><span class="as e"><b>${c(3)}</b>معذور</span><span class="as u"><b>${c(0)}</b>بدون تسجيل</span></div>
     <div class="tools">${students.length ? `<input class="search" id="aq" type="search" placeholder="ابحث عن طالب" value="${esc(q)}" autocomplete="off">` : ''}${c(0) ? `<button class="btn pri" type="button" data-act="allpresent">اجعل الباقين «حضر» (${c(0)})</button>` : ''}</div>
     ${!students.length ? '<p class="empty">لا يوجد طلاب بعد.</p>' : `<div class="attlist">${list.map((s, n) => { const v = weekOf(s.id, w).att[d];
-      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg" role="group" aria-label="حضور ${esc(s.name)}">${ATT_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="att" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
+      return `<div class="arow${v ? ' m' + v : ''}"><span class="an"><i>${n + 1}</i>${esc(s.name)}</span><span class="seg aseg a5" role="group" aria-label="حضور ${esc(s.name)}">${ATT_OPTS.map(([val, t]) => `<button type="button" class="opt o${val}${v === val ? ' on' : ''}" data-sid="${esc(s.id)}" data-w="${w}" data-k="att" data-i="${d}" data-v="${val}" aria-pressed="${v === val}">${t}</button>`).join('')}</span></div>`; }).join('')}</div>`}
     <p class="hint">كل ضغطة تنحفظ تلقائيًا وتظهر في صفحة الطالب. اضغط الخيار نفسه مرة ثانية لمسحه.</p>`;
 }
 const SUMP = { cur: 'هذا الأسبوع', last: 'الأسبوع الماضي', month: 'آخر شهر', all: 'كل الأسابيع' };
@@ -402,9 +402,9 @@ const achCat = a => a.every(v => v === 0) ? 'u' : a.every(v => v === 1) ? 'y' : 
 function sumData(ws) {
   const N = students.length, units = [];
   ws.forEach(w => students.forEach(s => units.push({ s, w, k: weekOf(s.id, w) })));
-  const ach = { y: 0, l: 0, n: 0, e: 0, u: 0 }, hif = { 1: 0, 2: 0, 3: 0, 0: 0 }, att = { 1: 0, 4: 0, 2: 0, 3: 0, 0: 0 };
+  const ach = { y: 0, l: 0, n: 0, e: 0, u: 0 }, hif = { 1: 0, 2: 0, 3: 0, 0: 0 }, att = { 1: 0, 4: 0, 5: 0, 2: 0, 3: 0, 0: 0 };
   units.forEach(x => { ach[achCat(x.k.ach)]++; hif[x.k.hifz.done]++; x.k.att.forEach(v => att[v]++); });
-  const days = ws.length === 1 ? attL(ws[0]).map((t, i) => { const c = { 1: 0, 4: 0, 2: 0, 3: 0, 0: 0 }; students.forEach(s => c[weekOf(s.id, ws[0]).att[i]]++); return { t, c }; }) : null;
+  const days = ws.length === 1 ? attL(ws[0]).map((t, i) => { const c = { 1: 0, 4: 0, 5: 0, 2: 0, 3: 0, 0: 0 }; students.forEach(s => c[weekOf(s.id, ws[0]).att[i]]++); return { t, c }; }) : null;
   const rows = students.map(s => ({ s, ...aggregate(s.id, ws) })).sort((a, b) => (b.g ?? -1) - (a.g ?? -1) || (a.s.order || 0) - (b.s.order || 0));
   const avg = k => mean(rows.map(r => r[k]));
   return { N, U: units.length, ach, hif, att, days, rows, avg: { t: avg('t'), a: avg('a'), h: avg('h'), g: avg('g') } };
@@ -413,8 +413,8 @@ function sumPage() {
   const ws = sumWeeks(sumWk), D = sumData(ws), N = D.N, U = D.U, one = ws.length === 1;
   const row = (label, n, cls, of) => `<div class="srow ${cls || ''}"><span>${label}</span><b>${n}<small> من ${of}</small></b></div>`;
   const big = (n, label, of) => `<div class="sbig"><b>${n}<small>/${of}</small></b><span>${label}</span></div>`;
-  const attCards = one ? D.days.map(({ t, c }) => `<div class="scard"><h3>الحضور · ${t}</h3>${big(c[1] + c[4], 'حضروا', N)}${row('حضر في الوقت', c[1], 'y', N)}${row('متأخر', c[4], 'l', N)}${row('لم يحضر', c[2], 'n', N)}${row('معذور', c[3], 'e', N)}${c[0] ? row('بدون تسجيل', c[0], 'u', N) : ''}</div>`).join('')
-    : (() => { const c = D.att, T = c[1] + c[4] + c[2] + c[3] + c[0]; return `<div class="scard"><h3>الحضور · كل الأيام</h3><div class="sbig"><b>${pf(D.avg.t)}</b><span>متوسط نسبة الحضور</span></div>${row('حضر في الوقت', c[1], 'y', T)}${row('متأخر', c[4], 'l', T)}${row('لم يحضر', c[2], 'n', T)}${row('معذور', c[3], 'e', T)}${c[0] ? row('بدون تسجيل', c[0], 'u', T) : ''}</div>`; })();
+  const attCards = one ? D.days.map(({ t, c }) => `<div class="scard"><h3>الحضور · ${t}</h3>${big(c[1] + c[4] + c[5], 'حضروا', N)}${row('حضر في الوقت', c[1], 'y', N)}${row('متأخر', c[4], 'l', N)}${row('تأخر بعذر', c[5], 'x', N)}${row('لم يحضر', c[2], 'n', N)}${row('معذور', c[3], 'e', N)}${c[0] ? row('بدون تسجيل', c[0], 'u', N) : ''}</div>`).join('')
+    : (() => { const c = D.att, T = c[1] + c[4] + c[5] + c[2] + c[3] + c[0]; return `<div class="scard"><h3>الحضور · كل الأيام</h3><div class="sbig"><b>${pf(D.avg.t)}</b><span>متوسط نسبة الحضور</span></div>${row('حضر في الوقت', c[1], 'y', T)}${row('متأخر', c[4], 'l', T)}${row('تأخر بعذر', c[5], 'x', T)}${row('لم يحضر', c[2], 'n', T)}${row('معذور', c[3], 'e', T)}${c[0] ? row('بدون تسجيل', c[0], 'u', T) : ''}</div>`; })();
   const a = D.ach, h = D.hif, unit = one ? '' : ' <small class="unit">(طالب × أسبوع)</small>';
   const crs = one && isOne(ws[0]) ? `<div class="scard wide"><h3>مقررات ${wName(ws[0])}</h3>${coursesHTML(ws[0])}</div>` : '';
   return `${nav('sum')}<div class="weekbar"><h2>ملخص ${SUMP[sumWk]}</h2><span class="dt">${ws.length ? sumSpan(ws) : ''}</span></div>
@@ -433,7 +433,7 @@ async function makeSummary() {
   try { await Promise.all([document.fonts.load('700 40px "IBM Plex Sans Arabic"'), document.fonts.load('400 30px "IBM Plex Sans Arabic"')]); } catch (e) {}
   let logo = null; try { logo = await loadImg('logo-cream.png'); } catch (e) {}
   const c = document.createElement('canvas'); c.width = W; c.height = 9000; const x = c.getContext('2d');
-  const C = { navy: '#1F2A66', blue: '#4A5AA8', gold: '#FFCF63', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', soft: '#EEF0FA', y: '#4A5AA8', l: '#F2994A', n: '#E07A5F', e: '#E0A93A', u: '#B9BFDA' };
+  const C = { navy: '#1F2A66', blue: '#4A5AA8', gold: '#FFCF63', ink: '#1F2A66', mute: '#6B7499', line: '#E3E6F5', soft: '#EEF0FA', y: '#4A5AA8', l: '#F2994A', x: '#8E7CC3', n: '#E07A5F', e: '#E0A93A', u: '#B9BFDA' };
   const txt = (t, px, y, size, weight, color, align = 'right', dir = 'rtl') => { x.direction = dir; x.textAlign = align; x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.fillText(String(t), px, y); };
   const num = (t, px, y, size, weight, color, align = 'center') => txt(t, px, y, size, weight, color, align, 'ltr');
   const fit = (t, maxW, size, weight = 400) => { x.font = `${weight} ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
@@ -464,8 +464,8 @@ async function makeSummary() {
     y += 20;
   };
   section('الحضور');
-  if (one) D.days.forEach(({ t, c: k }) => dist(`${t} — حضر ${k[1] + k[4]} من ${D.N}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]));
-  else { const k = D.att; dist(`كل أيام الفترة — متوسط الحضور ${pf(D.avg.t)}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]); }
+  if (one) D.days.forEach(({ t, c: k }) => dist(`${t} — حضر ${k[1] + k[4] + k[5]} من ${D.N}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['تأخر بعذر', k[5], C.x], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]));
+  else { const k = D.att; dist(`كل أيام الفترة — متوسط الحضور ${pf(D.avg.t)}`, [['حضر', k[1], C.y], ['متأخر', k[4], C.l], ['تأخر بعذر', k[5], C.x], ['لم يحضر', k[2], C.n], ['معذور', k[3], C.e], ['بدون تسجيل', k[0], C.u]]); }
   section('الإنجاز');
   if (one && isOne(ws[0])) { const cs = coursesOf(ws[0]); if (cs.length) { y += 20; cs.forEach((t, i) => { y += 42; txt(`${i + 1}. ` + fit(t, W - 2 * M - 20, 26), W - M - 10, y, 26, 400, C.ink); }); y += 6; } }
   { const a = D.ach; dist(one ? `أنجز ${a.y} من ${D.N}` : `إنجاز كامل في ${a.y} من ${D.U} (طالب × أسبوع)`, [['أنجز', a.y, C.y], ['غير ذلك', a.l, C.l], ['لم ينجز', a.n, C.n], ['معذور', a.e, C.e], ['بدون تسجيل', a.u, C.u]]); }
@@ -700,9 +700,9 @@ async function makeReport(sid, w) {
   const fit = (t, maxW, size) => { x.font = `400 ${size}px ${F}`; let u = String(t); while (u.length > 1 && x.measureText(u).width > maxW) u = u.slice(0, -1); return u === String(t) ? u : u + '…'; };
   const mark = (v, cx, cy, ach) => {
     x.beginPath(); x.arc(cx, cy, 24, 0, Math.PI * 2);
-    if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else if (v === 4) { x.fillStyle = '#F2994A'; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
+    if (v === 1) { x.fillStyle = C.yes; x.fill(); } else if (v === 2) { x.fillStyle = C.no; x.fill(); } else if (v === 3) { x.fillStyle = C.gold; x.fill(); } else if (v === 4) { x.fillStyle = '#F2994A'; x.fill(); } else if (v === 5) { x.fillStyle = '#8E7CC3'; x.fill(); } else { x.strokeStyle = '#C9CFEA'; x.lineWidth = 3; x.stroke(); }
     if (v === 1 || v === 2) { x.font = `700 30px ${F}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'ltr'; x.fillText(v === 1 ? '✓' : '✗', cx, cy + 11); }
-    if (v === 3 || v === 4) { x.font = `700 ${v === 4 ? 15 : 18}px ${F}`; x.fillStyle = v === 4 ? '#FFFFFF' : '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(v === 4 ? (ach ? 'جزئي' : 'تأخر') : 'عذر', cx, cy + 6); }
+    if (v === 3 || v === 4 || v === 5) { x.font = `700 ${v === 4 || v === 5 ? 15 : 18}px ${F}`; x.fillStyle = v === 4 || v === 5 ? '#FFFFFF' : '#1F2A66'; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(v === 5 ? 'بعذر' : v === 4 ? (ach ? 'جزئي' : 'تأخر') : 'عذر', cx, cy + 6); }
   };
   // عمود: الإنجاز يمين والحضور يسار
   const CW = (W - 2 * M - 40) / 2;

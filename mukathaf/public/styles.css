@@ -443,3 +443,11 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 .achp .pcn{margin-inline-start:auto;font-size:13px;color:#F2994A}
 .achp .achx{flex-basis:100%;width:100%;font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;margin-top:4px;border-color:#F2994A66}
 .achp{box-sizing:border-box;min-width:0;max-width:100%}.achp .pc{white-space:normal;max-width:100%}.achp .achx{box-sizing:border-box}.arow{min-width:0}
+/* تأخر بعذر */
+.opt.o5{font-size:12px;line-height:1.15}
+.opt.on.o5{background:#8E7CC3;border-color:#8E7CC3;color:#fff}
+.arow.m5{border-color:#8E7CC3}
+.attsum .as.x b,.srow.x b{color:#8E7CC3}
+.aseg.a5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.aseg.a5 .opt{min-width:0;padding-inline:3px}
+@media(max-width:560px){.aseg.a5 .opt{font-size:13px}.aseg.a5 .opt.o5{font-size:11.5px}}

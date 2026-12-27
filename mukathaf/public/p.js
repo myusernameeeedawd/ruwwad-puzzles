@@ -29,7 +29,7 @@ const partFrac = (k, w) => { const n = crsList(w).length || 1; return Math.min(1
 const crsOf = w => (weekCfg[w] && Array.isArray(weekCfg[w].courses)) ? weekCfg[w].courses : [];
 const achL = w => w >= 2 ? [crsOf(w).length ? 'مقررات الأسبوع: ' + crsOf(w).join('، ') : 'مقررات الأسبوع'] : Array.from({ length: cfgOf(w).ach }, (_, i) => achLabels[i] || 'المقرر ' + ORDF[i]);
 const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
-const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4].includes(a[i])) ? a[i] : 0);
+const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [1,2,3,4,5].includes(a[i])) ? a[i] : 0);
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
@@ -39,14 +39,14 @@ const EXC = 12;
 const hifzScore = w => { const d = weekOf(w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 function aggregate(weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += key === 'ach' && w >= 2 ? partFrac(wk, w) : 0.5; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && w >= 2 ? partFrac(wk, w) : 0.5; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(hifzScore));
   return { a, t, h, g: mean([a, t, h]) };
 }
 const pf = v => v === null || v === undefined ? '—' : v + '%';
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
-const cnt = a => a.filter(v => v === 1 || v === 4).length;
-const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' }, MC = { 1: 'y', 2: 'n', 3: 'e', 4: 'l' };
+const cnt = a => a.filter(v => v === 1 || v === 4 || v === 5).length;
+const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر', 5: 'تأخر بعذر' }, MC = { 1: 'y', 2: 'n', 3: 'e', 4: 'l', 5: 'x' };
 const fmt = n => n === null ? '' : String(n);
 
 // ——— الفترة ———
