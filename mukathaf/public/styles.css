@@ -432,7 +432,12 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 .crsbox h3{margin:0;font-family:Lalezar,serif;font-weight:400;font-size:19px;color:var(--brand,#4A5AA8)}
 .arow .achx,.card .achx{flex-basis:100%;width:100%;font:inherit;font-size:14px;padding:9px 12px;border-radius:12px;border:1.5px solid #F2994A;background:transparent;color:inherit;margin-top:8px}
 .arow{flex-wrap:wrap}
-.aseg.a4 .opt.o4,.seg .opt.o4{white-space:nowrap}
+.aseg .opt{white-space:nowrap}
 .scard.wide{grid-column:1/-1}
 .scard h3 .unit{font-family:inherit;font-size:12px;color:var(--mute)}
 @media(max-width:560px){.aseg.a4{grid-template-columns:repeat(4,1fr)}}
+.achp{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border:1.5px dashed #F2994A;border-radius:12px}
+.achp small{flex-basis:100%;color:var(--mute);font-size:12px}
+.achp .pc{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer;text-align:right}
+.achp .pc.on{background:#F2994A;border-color:#F2994A;color:#fff}
+.achp .pcn{margin-inline-start:auto;font-size:13px;color:#F2994A}

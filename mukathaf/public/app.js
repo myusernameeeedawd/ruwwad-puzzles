@@ -43,8 +43,11 @@ const ORDF = ['الأول','الثاني','الثالث','الرابع','الخ�
 // من الأسبوع الثاني: الإنجاز بند واحد يجمع مقررات الأسبوع (أنجز / لم ينجز / معذور / غير ذلك)
 const ONE_FROM = 2, isOne = w => w >= ONE_FROM;
 const coursesOf = w => { const v = (settings.weekCfg || {})[w]; return v && Array.isArray(v.courses) ? v.courses : []; };
-const cfgOf = w => { let c = { ach: 2, att: 2 }; const keys = Object.keys(settings.weekCfg || {}).map(Number).filter(k => k <= w).sort((a, b) => a - b); for (const k of keys) { const v = settings.weekCfg[k]; c = { ach: Math.min(MAXA, Math.max(1, +v.ach || 2)), att: Math.min(MAXT, Math.max(1, +v.att || 2)) }; } if (isOne(w)) c.ach = 1; return c; };
+const cfgOf = w => { let c = { ach: 2, att: 2 }; const keys = Object.keys(settings.weekCfg || {}).map(Number).filter(k => k <= w).sort((a, b) => a - b); for (const k of keys) { const v = settings.weekCfg[k]; c = { ach: Math.min(MAXA, Math.max(1, +v.ach || 2)), att: Math.min(MAXT, Math.max(1, +v.att || 2)) }; } c.n = c.ach; if (isOne(w)) c.ach = 1; return c; };
 const achName = i => settings.achLabels[i] || 'المقرر ' + ORDF[i];
+const crsList = w => { const cs = coursesOf(w); return cs.length ? cs : Array.from({ length: cfgOf(w).n }, (_, i) => 'المقرر ' + ORDF[i]); };
+// نسبة الإنجاز الجزئي («غير ذلك»): عدد المقررات المؤشّرة من مجموعها
+const partFrac = (k, w) => { const n = crsList(w).length || 1; return Math.min(1, (k.achp || []).filter(i => i < n).length / n); };
 const achL = w => isOne(w) ? ['مقررات الأسبوع'] : Array.from({ length: cfgOf(w).ach }, (_, i) => achName(i));
 const coursesHTML = w => { const cs = coursesOf(w); return cs.length ? `<ol class="crs">${cs.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : `<p class="crs none">لم تُكتب مقررات هذا الأسبوع بعد — من «إعدادات الأسبوع».</p>`; };
 const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
@@ -123,7 +126,7 @@ const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', achx: typeof r.achx === 'string' ? r.achx : '', hifz: hz(r.hifz) }; };
+const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', achx: typeof r.achx === 'string' ? r.achx : '', achp: Array.isArray(r.achp) ? r.achp.slice() : [], hifz: hz(r.hifz) }; };
 const hifzPct = () => null;
 const hifzText = () => '';
 const typeOf = () => '';
@@ -139,7 +142,7 @@ const pct = a => { const n = a.filter(v => v === 1 || v === 2 || v === 4).length
 // درجة التحفيظ في الالتزام العام: المقدار من المطلوب، وإلا علامة الإنجاز
 const hifzScore = (sid, w) => { const d = weekOf(sid, w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
-const stats = (sid, w) => { const k = weekOf(sid, w), a = pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
+const stats = (sid, w) => { const k = weekOf(sid, w), a = isOne(w) && k.ach[0] === 4 ? Math.round(partFrac(k, w) * 100) : pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
 const pf = v => v === null || v === undefined ? '—' : v + '%';
 const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : '';
 const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
@@ -184,16 +187,16 @@ function toolsPanel() {
   if (panel === 'labels') { const mx = Math.max(2, ...Object.values(settings.weekCfg || {}).map(v => +v.ach || 2), cfgOf(CUR).ach); return `<form class="panel" id="labelsForm"><label>أسماء المقررات</label>${Array.from({ length: mx }, (_, i) => achName(i)).map((l, i) => `<input class="lbl" data-i="${i}" maxlength="60" value="${esc(l)}" required>`).join('')}<div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
   if (panel === 'wcfg') { const opts = Array.from({ length: CUR + 1 }, (_, i) => i + 1); const c = cfgOf(cfgW); return `<form class="panel" id="wcfgForm"><label for="cfgW">إعدادات الأسبوع</label><select id="cfgW">${opts.map(w => `<option value="${w}"${w === cfgW ? ' selected' : ''}>${wName(w)} (${wDates(w)})</option>`).join('')}</select>
     <div id="crsWrap">${crsField(cfgW)}</div>
-    <div class="steps">
+    <div class="steps"><div class="step"><span>عدد المقررات <small>(لو ما كتبت أسماءها)</small></span><span class="stp"><button type="button" class="btn" data-st="ach" data-d="-1">−</button><b id="stA">${cfgDraft.ach}</b><button type="button" class="btn" data-st="ach" data-d="1">+</button></span></div>
     <div class="step"><span>عدد أيام الدوام</span><span class="stp"><button type="button" class="btn" data-st="att" data-d="-1">−</button><b id="stT">${c.att}</b><button type="button" class="btn" data-st="att" data-d="1">+</button></span></div></div>
-    <p class="hint">عدد أيام الدوام يسري على هذا الأسبوع وكل الأسابيع اللي بعده لين تغيّره. المقررات تُكتب لكل أسبوع لحاله.</p>
+    <p class="hint">لو كتبت أسماء المقررات تطلع بأسمائها، وإلا تطلع «المقرر الأول، الثاني…» حسب العدد. العدد وأيام الدوام يسريان على الأسابيع اللي بعده لين تغيّرهما.</p>
     <div class="prow"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`; }
   return '';
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
 const cnt = a => a.filter(v => v === 1 || v === 4).length;
 const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
-const achxInput = (sid, w, k) => `<input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="اكتب ما أنجزه، مثلًا: أنجز المحاضرة الأولى فقط" value="${esc(k.achx)}" autocomplete="off">`;
+const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b></div>`; };
 function mrow(l, chip, p, k, sub) {
   return `<span class="mr ${k}"><span class="ml">${l}</span><span class="mc">${chip}</span><span class="mb"><i data-p="${p ?? 0}"></i></span><span class="mp">${pf(p)}</span></span>${sub ? `<span class="ms">${sub}</span>` : ''}`;
 }
@@ -302,7 +305,7 @@ function periodWeeks() {
 }
 // تجميع فترة: الإنجاز والحضور من مجموع الخانات، وكل عذر ينقص 12% موزعة على أسابيع الفترة، والتحفيظ متوسط الأسابيع
 function aggregate(sid, weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => weekOf(sid, w)[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += LATE; if (v === 3) e++; })); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(sid, w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += key === 'ach' && isOne(w) ? partFrac(wk, w) : LATE; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(w => hifzScore(sid, w)));
   return { a, t, h, g: mean([a, t, h]) };
 }
@@ -517,6 +520,10 @@ app.addEventListener('click', async e => {
     const cur = Number(toNum(inp.value)) || 0, nv = Math.max(0, Math.round((cur + Number(hb.dataset.d)) * 2) / 2);
     inp.value = String(nv); inp.dispatchEvent(new Event('input', { bubbles: true })); return;
   }
+  const pc = e.target.closest('button.pc');
+  if (pc) { const sid = pc.dataset.sid, w = +pc.dataset.w, i = +pc.dataset.pi; let list = [];
+    setLocal(sid, w, wk => { const st = new Set(wk.achp || []); st.has(i) ? st.delete(i) : st.add(i); wk.achp = [...st].sort((a, b) => a - b); list = wk.achp; });
+    render(); enqueue({ t: 'achp', sid, w, list }); return; }
   const b = e.target.closest('button.opt'); if (!b) return;
   // الضغط على نفس الخيار مرة ثانية يمسحه
   const pick = (before) => { const val = +b.dataset.v; return before === val ? 0 : val; };
@@ -583,7 +590,7 @@ app.addEventListener('focusout', e => { if ((e.target.tagName === 'TEXTAREA' || 
 addEventListener('hashchange', () => { const ae = document.activeElement; if (ae && ae !== document.body) ae.blur?.(); pendingRender = false; panel = null; confirmDel = null; plink = null; confirmRot = false; render(); scrollTo(0, 0); });
 app.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'cfgW') { cfgW = +t.value; const c = cfgOf(cfgW); cfgDraft = { ach: c.ach, att: c.att }; $('stT').textContent = c.att; const cw = $('crsWrap'); if (cw) cw.innerHTML = crsField(cfgW); return; }
+  if (t.id === 'cfgW') { cfgW = +t.value; const c = cfgOf(cfgW); cfgDraft = { ach: c.n, att: c.att }; $('stT').textContent = c.att; $('stA').textContent = c.n; const cw = $('crsWrap'); if (cw) cw.innerHTML = crsField(cfgW); return; }
   if (t.id === 'sort') { sortMode = t.value; store.set('rwd-sort', sortMode); render(); return; }
   if (t.classList.contains('hzType')) {
     const sid = t.dataset.sid, w = +t.dataset.w, before = weekOf(sid, w).hifz.type;
@@ -601,7 +608,7 @@ async function doAct(a, el) {
     students.forEach(s => { if (!weekOf(s.id, w).att[d]) { setLocal(s.id, w, wk => { wk.att[d] = 1; }); enqueue({ t: 'mark', sid: s.id, w, k: 'att', i: d, v: 1 }); n++; } });
     render(); toast('تم تسجيل ' + n + ' «حضر»'); return;
   }
-  if (a === 'wcfg') { cfgW = CUR; const c = cfgOf(CUR); cfgDraft = { ach: c.ach, att: c.att }; }
+  if (a === 'wcfg') { cfgW = CUR; const c = cfgOf(CUR); cfgDraft = { ach: c.n, att: c.att }; }
   if (a === 'add' || a === 'labels' || a === 'rename' || a === 'wcfg') { panel = panel === a ? null : a; render(); setTimeout(() => app.querySelector('.panel input')?.focus(), 30); return; }
   if (a === 'close') { panel = null; document.activeElement?.blur?.(); render(); return; }
   if (a === 'delete') {
@@ -707,7 +714,7 @@ async function makeReport(sid, w) {
     yy += 72; txt(pctLabel, right - 22, yy, 28, 400, C.mute); num(pf(pctVal), L + 22, yy, 34, 700, C.ink);
     return yy + 40;
   };
-  const yA = column('الإنجاز', isOne(w) && k.ach[0] === 4 && k.achx ? ['غير ذلك: ' + k.achx] : achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
+  const yA = column('الإنجاز', isOne(w) && k.ach[0] === 4 ? ['أنجز: ' + (crsList(w).filter((_, i) => (k.achp || []).includes(i)).join('، ') || '—')] : achL(w), k.ach, 'نسبة الانضباط', st.a, W - M, y);
   const yB = column('الحضور', attL(w), k.att, 'نسبة الحضور', st.t, M + CW, y);
   y = Math.max(yA, yB) + 10;
   // التحفيظ: صف واحد بعرض الصفحة

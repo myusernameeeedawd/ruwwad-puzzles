@@ -23,7 +23,9 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 // ——— نفس حسابات صفحة المشرفين ———
 let name = '', weeksData = {}, achLabels = ['المقرر الأول','المقرر الثاني'], weekCfg = {};
 const ORDF = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
-const cfgOf = w => { let c = { ach: 2, att: 2 }; Object.keys(weekCfg).map(Number).filter(k => k <= w).sort((a, b) => a - b).forEach(k => { c = { ach: +weekCfg[k].ach || 2, att: +weekCfg[k].att || 2 }; }); if (w >= 2) c.ach = 1; return c; };
+const cfgOf = w => { let c = { ach: 2, att: 2 }; Object.keys(weekCfg).map(Number).filter(k => k <= w).sort((a, b) => a - b).forEach(k => { c = { ach: +weekCfg[k].ach || 2, att: +weekCfg[k].att || 2 }; }); c.n = c.ach; if (w >= 2) c.ach = 1; return c; };
+const crsList = w => crsOf(w).length ? crsOf(w) : Array.from({ length: cfgOf(w).n }, (_, i) => 'المقرر ' + ORDF[i]);
+const partFrac = (k, w) => { const n = crsList(w).length || 1; return Math.min(1, k.achp.filter(i => i < n).length / n); };
 const crsOf = w => (weekCfg[w] && Array.isArray(weekCfg[w].courses)) ? weekCfg[w].courses : [];
 const achL = w => w >= 2 ? [crsOf(w).length ? 'مقررات الأسبوع: ' + crsOf(w).join('، ') : 'مقررات الأسبوع'] : Array.from({ length: cfgOf(w).ach }, (_, i) => achLabels[i] || 'المقرر ' + ORDF[i]);
 const attL = w => Array.from({ length: cfgOf(w).att }, (_, i) => 'اليوم ' + ORDF[i]);
@@ -31,13 +33,13 @@ const fix = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && [
 const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = w => { const r = weeksData[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), achx: typeof r.achx === 'string' ? r.achx : '', hifz: hz(r.hifz) }; };
+const weekOf = w => { const r = weeksData[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), achx: typeof r.achx === 'string' ? r.achx : '', achp: Array.isArray(r.achp) ? r.achp : [], hifz: hz(r.hifz) }; };
 const typeOf = () => '';
 const EXC = 12;
 const hifzScore = w => { const d = weekOf(w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 function aggregate(weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => weekOf(w)[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += 0.5; if (v === 3) e++; })); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4) n++; if (v === 1) y++; if (v === 4) y += key === 'ach' && w >= 2 ? partFrac(wk, w) : 0.5; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(hifzScore));
   return { a, t, h, g: mean([a, t, h]) };
 }
@@ -72,7 +74,7 @@ function weekCard(w) {
   const tot = cnt(k.ach) + cnt(k.att) + (hd === 1 ? 1 : 0), pg = pages(w);
   return `<section class="pweek"><h3>${wName(w)}${w === CUR ? ' <small class="pkick">(الأسبوع الحالي)</small>' : ''}</h3><p class="dts">${wDates(w)} · ${hDates(w)}</p>
     <div class="pbars">${mrow('إنجاز', cnt(k.ach) + '/' + k.ach.length, ag.a, 'k-a')}${mrow('حضور', cnt(k.att) + '/' + k.att.length, ag.t, 'k-t')}${mrow('تحفيظ', MARK[hd] || '—', ag.h, 'k-h')}${mrow('الإجمالي', tot + '/5', ag.g, 'k-g ' + LV(ag.g))}</div>
-    <div class="pdet"><div><h4>الإنجاز</h4>${achL(w).map((l, i) => item(l, k.ach[i]).replace('>تأخر<', '>جزئي<')).join('')}${w >= 2 && k.ach[0] === 4 && k.achx ? `<p class="pnote">${esc(k.achx)}</p>` : ''}</div><div><h4>الحضور</h4>${attL(w).map((l, i) => item(l, k.att[i])).join('')}</div>
+    <div class="pdet"><div><h4>الإنجاز</h4>${achL(w).map((l, i) => item(l, k.ach[i]).replace('>تأخر<', '>جزئي<')).join('')}${w >= 2 && k.ach[0] === 4 ? `<p class="pnote">أنجز ${k.achp.length} من ${crsList(w).length}: ${esc(crsList(w).filter((_, i) => k.achp.includes(i)).join('، ') || '—')}</p>` : ''}</div><div><h4>الحضور</h4>${attL(w).map((l, i) => item(l, k.att[i])).join('')}</div>
     <div class="phz"><div class="pit"><span><b>التحفيظ</b></span><span class="mk ${MC[hd] || ''}">${MARK[hd] || '—'}</span></div>${pg ? `<div class="pg">${pg}</div>` : ''}</div></div>
   </section>`;
 }
