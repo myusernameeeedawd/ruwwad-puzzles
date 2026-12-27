@@ -195,6 +195,9 @@ function toolsPanel() {
 }
 const LV = p => p === null || p === undefined ? '' : p >= 80 ? 'lv1' : p >= 60 ? 'lv2' : 'lv3';
 const cnt = a => a.filter(v => v === 1 || v === 4).length;
+// عدد المقررات المنجزة من مجموعها (في نظام البند الواحد يُحسب كل مقرر)
+const achTotal = w => isOne(w) ? crsList(w).length : cfgOf(w).ach;
+const achDone = (k, w) => !isOne(w) ? cnt(k.ach) : k.ach[0] === 1 ? achTotal(w) : k.ach[0] === 4 ? (k.achp || []).filter(i => i < achTotal(w)).length : 0;
 const MARK = { 1: '✓', 2: '✗', 3: 'عذر', 4: 'تأخر' };
 const achxInput = (sid, w, k) => { const L = crsList(w), on = new Set(k.achp || []); return `<div class="achp" role="group" aria-label="المقررات التي أنجزها"><small>اضغط على ما أنجزه:</small>${L.map((t, i) => `<button type="button" class="pc${on.has(i) ? ' on' : ''}" data-sid="${esc(sid)}" data-w="${w}" data-pi="${i}" aria-pressed="${on.has(i)}">${on.has(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}<b class="pcn">${L.filter((_, i) => on.has(i)).length} من ${L.length}</b><input class="achx" data-sid="${esc(sid)}" data-w="${w}" maxlength="200" placeholder="ملاحظة (اختياري)" value="${esc(k.achx || '')}" autocomplete="off" aria-label="ملاحظة على الإنجاز"></div>`; };
 function mrow(l, chip, p, k, sub) {
@@ -206,7 +209,7 @@ function sCard(s, weeks) {
   const ag = aggregate(s.id, weeks);
   const sum = key => weeks.reduce((n, w) => n + cnt(weekOf(s.id, w)[key]), 0);
   const hdn = weeks.reduce((n, w) => n + (weekOf(s.id, w).hifz.done === 1 ? 1 : 0), 0);
-  const n = weeks.length, ca = sum('ach'), ct = sum('att'), TA = weeks.reduce((x, w) => x + cfgOf(w).ach, 0), TT = weeks.reduce((x, w) => x + cfgOf(w).att, 0);
+  const n = weeks.length, ca = weeks.reduce((x, w) => x + achDone(weekOf(s.id, w), w), 0), ct = sum('att'), TA = weeks.reduce((x, w) => x + achTotal(w), 0), TT = weeks.reduce((x, w) => x + cfgOf(w).att, 0);
   const hchip = one ? (MARK[weekOf(s.id, w0).hifz.done] || '—') : hdn + '/' + n;
   return `<a class="sc" href="#${esc(s.id)}"><span class="scn">${esc(s.name)}</span>
     ${mrow('إنجاز', ca + '/' + TA, ag.a, 'k-a')}
