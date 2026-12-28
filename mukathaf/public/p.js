@@ -39,7 +39,7 @@ const EXC = 12;
 const hifzScore = w => { const d = weekOf(w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
 function aggregate(weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && w >= 2 ? partFrac(wk, w) : 0.5; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(w); (key === 'att' ? wk[key].map(v => v === 3 ? 1 : v) : wk[key]).forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && w >= 2 ? partFrac(wk, w) : 0.5; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(hifzScore));
   return { a, t, h, g: mean([a, t, h]) };
 }

@@ -142,7 +142,7 @@ const pct = a0 => { const a = a0.map(v => v === 5 ? 1 : v), n = a.filter(v => v 
 // درجة التحفيظ في الالتزام العام: المقدار من المطلوب، وإلا علامة الإنجاز
 const hifzScore = (sid, w) => { const d = weekOf(sid, w).hifz.done; return d === 1 ? 100 : d === 2 ? 0 : d === 3 ? 100 - EXC : null; };
 const mean = xs => { const v = xs.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
-const stats = (sid, w) => { const k = weekOf(sid, w), a = isOne(w) && k.ach[0] === 4 ? Math.round(partFrac(k, w) * 100) : pct(k.ach), t = pct(k.att), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
+const stats = (sid, w) => { const k = weekOf(sid, w), a = isOne(w) && k.ach[0] === 4 ? Math.round(partFrac(k, w) * 100) : pct(k.ach), t = pct(k.att.map(v => v === 3 ? 1 : v)), h = hifzScore(sid, w); return { a, t, h, g: mean([a, t, h]), k }; };
 const pf = v => v === null || v === undefined ? '—' : v + '%';
 const CLS = v => v === 1 ? 'y' : v === 2 ? 'n' : v === 3 ? 'e' : v === 4 ? 'l' : v === 5 ? 'x' : '';
 const dots = a => `<span class="dots">${a.map(v => `<i class="d ${CLS(v)}"></i>`).join('')}</span>`;
@@ -207,7 +207,7 @@ function pagesText() { return ''; }
 function sCard(s, weeks) {
   const one = weeks.length === 1, w0 = weeks[0];
   const ag = aggregate(s.id, weeks);
-  const sum = key => weeks.reduce((n, w) => n + cnt(weekOf(s.id, w)[key]), 0);
+  const sum = key => weeks.reduce((n, w) => n + cnt(key === 'att' ? weekOf(s.id, w).att.map(v => v === 3 ? 1 : v) : weekOf(s.id, w)[key]), 0);
   const hdn = weeks.reduce((n, w) => n + (weekOf(s.id, w).hifz.done === 1 ? 1 : 0), 0);
   const n = weeks.length, ca = weeks.reduce((x, w) => x + achDone(weekOf(s.id, w), w), 0), ct = sum('att'), TA = weeks.reduce((x, w) => x + achTotal(w), 0), TT = weeks.reduce((x, w) => x + cfgOf(w).att, 0);
   const hchip = one ? (MARK[weekOf(s.id, w0).hifz.done] || '—') : hdn + '/' + n;
@@ -308,7 +308,7 @@ function periodWeeks() {
 }
 // تجميع فترة: الإنجاز والحضور من مجموع الخانات، وكل عذر ينقص 12% موزعة على أسابيع الفترة، والتحفيظ متوسط الأسابيع
 function aggregate(sid, weeks) {
-  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(sid, w); wk[key].forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && isOne(w) ? partFrac(wk, w) : LATE; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
+  const ratio = key => { let y = 0, n = 0, e = 0; weeks.forEach(w => { const wk = weekOf(sid, w); (key === 'att' ? wk[key].map(v => v === 3 ? 1 : v) : wk[key]).forEach(v => { if (v === 1 || v === 2 || v === 4 || v === 5) n++; if (v === 1 || v === 5) y++; if (v === 4) y += key === 'ach' && isOne(w) ? partFrac(wk, w) : LATE; if (v === 3) e++; }); }); if (!n && !e) return null; return Math.max(0, Math.round((n ? y / n * 100 : 100) - EXC * e / weeks.length)); };
   const a = ratio('ach'), t = ratio('att'), h = mean(weeks.map(w => hifzScore(sid, w)));
   return { a, t, h, g: mean([a, t, h]) };
 }
@@ -405,7 +405,7 @@ function sumData(ws) {
   const ach = { y: 0, l: 0, n: 0, e: 0, u: 0 }, hif = { 1: 0, 2: 0, 3: 0, 0: 0 }, att = { 1: 0, 4: 0, 5: 0, 2: 0, 3: 0, 0: 0 };
   units.forEach(x => { ach[achCat(x.k.ach)]++; hif[x.k.hifz.done]++; x.k.att.forEach(v => att[v]++); });
   const days = ws.length === 1 ? attL(ws[0]).map((t, i) => { const c = { 1: 0, 4: 0, 5: 0, 2: 0, 3: 0, 0: 0 }; students.forEach(s => c[weekOf(s.id, ws[0]).att[i]]++); return { t, c }; }) : null;
-  const rows = students.map(s => ({ s, ...aggregate(s.id, ws) })).sort((a, b) => (b.g ?? -1) - (a.g ?? -1) || (a.s.order || 0) - (b.s.order || 0));
+  const rows = students.map(s => ({ s, ex: ws.reduce((n, w) => n + weekOf(s.id, w).att.filter(v => v === 3).length, 0), ...aggregate(s.id, ws) })).sort((a, b) => (b.g ?? -1) - (a.g ?? -1) || (a.s.order || 0) - (b.s.order || 0));
   const avg = k => mean(rows.map(r => r[k]));
   const pv = units.filter(x => isOne(x.w) && x.k.ach[0] === 4).map(x => Math.round(partFrac(x.k, x.w) * 100)), partAvg = pv.length ? mean(pv) : null;
   return { N, U: units.length, ach, hif, att, days, rows, partAvg, avg: { t: avg('t'), a: avg('a'), h: avg('h'), g: avg('g') } };
@@ -481,7 +481,8 @@ async function makeSummary() {
   D.rows.forEach((r, i) => {
     const RH = 52; if (i % 2) { x.fillStyle = '#F7F8FD'; x.fillRect(M, y + 2, W - 2 * M, RH); }
     y += RH; num(String(i + 1), W - M - 20, y - 16, 22, 600, C.mute);
-    txt(fit(r.s.name, nameR - M - 600, 26, 600), nameR, y - 16, 26, 600, C.ink);
+    const nm = fit(r.s.name, nameR - M - 600 - (r.ex ? 150 : 0), 26, 600); txt(nm, nameR, y - 16, 26, 600, C.ink);
+    if (r.ex) { x.font = `600 26px ${F}`; const nw = x.measureText(nm).width; txt(r.ex === 1 ? '(لم يحضر لعذر)' : r.ex === 2 ? '(لم يحضر مرتين لعذر)' : `(لم يحضر ${r.ex} ${r.ex <= 10 ? 'مرات' : 'مرة'} لعذر)`, nameR - nw - 10, y - 17, 17, 400, '#B7862A'); }
     [r.g, r.h, r.a, r.t].forEach((v, k) => { const col = v === null || v === undefined ? C.mute : v >= 80 ? C.y : v >= 60 ? C.l : C.n; num(pf(v), colX[k], y - 16, k === 0 ? 28 : 24, 700, k === 0 ? col : C.ink); });
   });
   y += 30;
