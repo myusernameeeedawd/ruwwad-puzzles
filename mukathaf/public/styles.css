@@ -451,3 +451,27 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 .aseg.a5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .aseg.a5 .opt{min-width:0;padding-inline:3px}
 @media(max-width:560px){.aseg.a5 .opt{font-size:13px}.aseg.a5 .opt.o5{font-size:11.5px}}
+/* المتابعة */
+.tabsnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:420px){.tabsnav .tn{font-size:12.5px;padding:9px 2px}}
+.fsec{margin:14px 0 22px}
+.fsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px}
+.fcount{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:var(--no);color:#fff;font-size:14px}
+.fcount.l{background:#F2994A}
+.flist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.frow{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);border-inline-start:5px solid var(--no);color:inherit;text-decoration:none}
+.frow.part{border-inline-start-color:#F2994A}
+.frow:hover{border-color:var(--brand,#4A5AA8)}
+.fn{font-weight:700;font-size:16px}
+.fp{color:#F2994A;margin-inline-start:6px}
+.ftags{display:flex;flex-wrap:wrap;gap:6px}
+.ftag{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(224,122,95,.14);color:#C4553A}
+.ftag.n2{background:rgba(31,42,102,.08);color:var(--ink)}
+.fdet{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.6}
+.fdet i{font-style:normal;color:var(--mute);font-weight:600}
+.fnote{color:#B26B1F}
+#folBtn{position:fixed;inset-inline-end:14px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-radius:999px;background:var(--no);color:#fff;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+#folBtn b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:#fff;color:var(--no);font-size:14px}
+#folBtn b.z{color:var(--yes)}
+#folBtn[hidden]{display:none}
+@media print{#folBtn{display:none}}

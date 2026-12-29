@@ -363,7 +363,7 @@ let pendingRender = false;
 let cfgW = 1, cfgDraft = { ach: 2, att: 2 };
 let attWk = store.get('rwd-attwk') === 'last' ? 'last' : 'cur', attDay = Math.max(0, parseInt(store.get('rwd-attday'), 10) || 0), sumWk = ['last', 'month', 'all'].includes(store.get('rwd-sumwk')) ? store.get('rwd-sumwk') : 'cur';
 const wkOf = k => k === 'last' && CUR > 1 ? CUR - 1 : CUR;
-const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+const nav = cur => `<nav class="tabsnav" aria-label="الأقسام">${[['', 'الطلاب'], ['att', 'الحضور والغياب'], ['ach', 'الإنجاز'], ['sum', 'الملخص'], ['fol', 'المتابعة']].map(([h, t]) => `<a href="#${h}" class="tn${cur === h ? ' on' : ''}"${cur === h ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const wkChips = (attr, val) => `<div class="chips" role="group" aria-label="الأسبوع"><button type="button" class="chip${val === 'cur' ? ' on' : ''}" ${attr}="cur">هذا الأسبوع</button>${CUR > 1 ? `<button type="button" class="chip${val === 'last' ? ' on' : ''}" ${attr}="last">الأسبوع الماضي</button>` : ''}</div>`;
 const ATT_OPTS = [[1, 'حضر'], [4, 'متأخر'], [5, 'تأخر بعذر'], [2, 'لم يحضر'], [3, 'معذور']];
 const ACH_OPTS = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور']], ACH_OPTS1 = [[1, 'أنجز'], [2, 'لم ينجز'], [3, 'معذور'], [4, 'غير ذلك']];
@@ -492,6 +492,40 @@ async function makeSummary() {
   const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d').drawImage(c, 0, 0);
   out.toBlob(b => { if (b) showReport(b, `ملخص-الرواد-${SUMP[sumWk].replace(/\s+/g, '-')}.png`); else toast('تعذّر إنشاء الصورة'); }, 'image/png');
 }
+// ——— المتابعة: من غاب بدون عذر أو لم ينجز، ومن كان إنجازه «غير ذلك» ———
+let folWk = store.get('rwd-folwk') === 'last' ? 'last' : 'cur';
+function folData(w) {
+  const need = [], part = [], L = attL(w);
+  students.forEach(s => {
+    const k = weekOf(s.id, w), abs = k.att.map((v, i) => v === 2 ? L[i] : null).filter(Boolean);
+    const notDone = isOne(w) ? k.ach[0] === 2 : k.ach.some(v => v === 2);
+    if (abs.length || notDone) need.push({ s, abs, notDone, crs: isOne(w) ? [] : achL(w).filter((_, i) => k.ach[i] === 2) });
+    if (isOne(w) && k.ach[0] === 4) { const C = crsList(w), on = new Set(k.achp || []); part.push({ s, done: C.filter((_, i) => on.has(i)), left: C.filter((_, i) => !on.has(i)), p: Math.round(partFrac(k, w) * 100), note: k.achx || '' }); }
+  });
+  need.sort((a, b) => (b.abs.length + (b.notDone ? 1 : 0)) - (a.abs.length + (a.notDone ? 1 : 0)));
+  part.sort((a, b) => a.p - b.p);
+  return { need, part };
+}
+function folPage() {
+  const w = wkOf(folWk), { need, part } = folData(w);
+  const tag = (t, c) => `<span class="ftag ${c}">${esc(t)}</span>`;
+  return `${nav('fol')}<div class="weekbar"><h2>المتابعة</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
+    ${wkChips('data-fw', folWk)}
+    <section class="fsec"><h3>يحتاجون متابعة <b class="fcount">${need.length}</b></h3><p class="hint">من غاب بدون عذر أو لم ينجز هذا الأسبوع — اطمئن على أحوالهم.</p>
+      ${need.length ? `<div class="flist">${need.map(x => `<a class="frow" href="#${encodeURIComponent(x.s.id)}"><span class="fn">${esc(x.s.name)}</span><span class="ftags">${x.abs.map(d => tag('غاب بدون عذر · ' + d, 'n')).join('')}${x.notDone ? tag(isOne(w) ? 'لم ينجز مقررات الأسبوع' : 'لم ينجز: ' + x.crs.join('، '), 'n2') : ''}</span></a>`).join('')}</div>` : '<p class="empty">الحمد لله، لا أحد يحتاج متابعة هذا الأسبوع.</p>'}
+    </section>
+    ${isOne(w) ? `<section class="fsec"><h3>الإنجاز الجزئي <b class="fcount l">${part.length}</b></h3><p class="hint">من كان إنجازه «غير ذلك»: ما أنجزه، وما بقي عليه، وملاحظتك.</p>
+      ${part.length ? `<div class="flist">${part.map(x => `<a class="frow part" href="#${encodeURIComponent(x.s.id)}"><span class="fn">${esc(x.s.name)} <b class="fp" dir="ltr">${x.p}%</b></span><span class="fdet"><span><i>أنجز:</i> ${x.done.length ? esc(x.done.join('، ')) : '—'}</span><span><i>بقي:</i> ${x.left.length ? esc(x.left.join('، ')) : '—'}</span>${x.note ? `<span class="fnote"><i>ملاحظة:</i> ${esc(x.note)}</span>` : ''}</span></a>`).join('')}</div>` : '<p class="empty">لا يوجد إنجاز جزئي هذا الأسبوع.</p>'}
+    </section>` : ''}`;
+}
+function folBtn() {
+  let b = document.getElementById('folBtn');
+  if (!b) { b = document.createElement('a'); b.id = 'folBtn'; b.href = '#fol'; document.body.appendChild(b); }
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!ready || !['', 'sum'].includes(id) || !students.length) { b.hidden = true; return; }
+  const n = folData(CUR).need.length; b.hidden = false;
+  b.innerHTML = `<span>يحتاج متابعة</span>${n ? `<b>${n}</b>` : '<b class="z">✓</b>'}`; b.setAttribute('aria-label', `يحتاج متابعة: ${n}`);
+}
 function render() {
   if (!ready) return;
   const id = decodeURIComponent(location.hash.slice(1));
@@ -500,7 +534,7 @@ function render() {
   if (focus && (focus.tagName === 'TEXTAREA' || focus.classList.contains('hz') || focus.classList.contains('achx') || focus.closest?.('.panel')) ) { pendingRender = true; return; }
   const open = [...app.querySelectorAll('details[open]')].map(d => d.dataset.w);
   const qFocus = focus?.id === 'q' || focus?.id === 'aq', qid = focus?.id, pos = qFocus ? focus.selectionStart : 0;
-  app.innerHTML = s ? student(s) : id === 'att' ? attPage() : id === 'ach' ? achPage() : id === 'sum' ? sumPage() : nav('') + home(); app.classList.toggle('wide', !s);
+  app.innerHTML = s ? student(s) : id === 'att' ? attPage() : id === 'ach' ? achPage() : id === 'sum' ? sumPage() : id === 'fol' ? folPage() : nav('') + home(); app.classList.toggle('wide', !s); folBtn();
   app.querySelectorAll('.bar i[data-p], .mb i[data-p]').forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.p)) + '%'; });
   open.forEach(w => app.querySelector(`details[data-w="${CSS.escape(w)}"]`)?.setAttribute('open', ''));
   if (qFocus) { const q = $(qid); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
@@ -516,6 +550,7 @@ app.addEventListener('click', async e => {
   const ad = e.target.closest('[data-ad]'); if (ad) { attDay = +ad.dataset.ad; store.set('rwd-attday', String(attDay)); render(); return; }
   const hw = e.target.closest('[data-hw]'); if (hw) { achWk = hw.dataset.hw; store.set('rwd-achwk', achWk); render(); return; }
   const hi = e.target.closest('[data-hi]'); if (hi) { achI = +hi.dataset.hi; store.set('rwd-achi', String(achI)); render(); return; }
+  const fw = e.target.closest('[data-fw]'); if (fw) { folWk = fw.dataset.fw; store.set('rwd-folwk', folWk); render(); return; }
   const sw = e.target.closest('[data-sw]'); if (sw) { sumWk = sw.dataset.sw; store.set('rwd-sumwk', sumWk); render(); return; }
   const act = e.target.closest('[data-act]');
   if (act) { await doAct(act.dataset.act, act); return; }
