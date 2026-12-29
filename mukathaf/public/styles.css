@@ -475,3 +475,9 @@ header h1{font-family:Lalezar,serif;font-weight:400;font-size:26px;letter-spacin
 #folBtn b.z{color:var(--yes)}
 #folBtn[hidden]{display:none}
 @media print{#folBtn{display:none}}
+.frow .fn{color:inherit;text-decoration:none}
+.frow .fn:hover{text-decoration:underline}
+.ftog{align-self:flex-start;font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.ftog.on{border-style:solid;border-color:var(--yes);background:var(--yes);color:#fff}
+.frow.fdone{opacity:.6;border-inline-start-color:var(--yes)}
+.frow.fdone .ftag{filter:grayscale(1)}

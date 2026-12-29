@@ -126,7 +126,7 @@ const numOk = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null;
 // التحفيظ: نوع (قرآن q / منهاج m / الاثنين qm) ولكل مسار مقدار ومطلوب. الحقول القديمة amount/target تُعامل كقرآن.
 const TYPES = {};
 const hz = h => { h = h || {}; return { done: [1,2,3].includes(h.done) ? h.done : 0 }; };
-const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', achx: typeof r.achx === 'string' ? r.achx : '', achp: Array.isArray(r.achp) ? r.achp.slice() : [], hifz: hz(r.hifz) }; };
+const weekOf = (sid, w) => { const r = records[sid]?.weeks?.[w] || {}, c = cfgOf(w); return { ach: fix(r.ach, c.ach), att: fix(r.att, c.att), note: typeof r.note === 'string' ? r.note : '', achx: typeof r.achx === 'string' ? r.achx : '', foln: r.foln === true, folp: r.folp === true, achp: Array.isArray(r.achp) ? r.achp.slice() : [], hifz: hz(r.hifz) }; };
 const hifzPct = () => null;
 const hifzText = () => '';
 const typeOf = () => '';
@@ -499,23 +499,24 @@ function folData(w) {
   students.forEach(s => {
     const k = weekOf(s.id, w), abs = k.att.map((v, i) => v === 2 ? L[i] : null).filter(Boolean);
     const notDone = isOne(w) ? k.ach[0] === 2 : k.ach.some(v => v === 2);
-    if (abs.length || notDone) need.push({ s, abs, notDone, crs: isOne(w) ? [] : achL(w).filter((_, i) => k.ach[i] === 2) });
-    if (isOne(w) && k.ach[0] === 4) { const C = crsList(w), on = new Set(k.achp || []); part.push({ s, done: C.filter((_, i) => on.has(i)), left: C.filter((_, i) => !on.has(i)), p: Math.round(partFrac(k, w) * 100), note: k.achx || '' }); }
+    if (abs.length || notDone) need.push({ s, done: k.foln, abs, notDone, crs: isOne(w) ? [] : achL(w).filter((_, i) => k.ach[i] === 2) });
+    if (isOne(w) && k.ach[0] === 4) { const C = crsList(w), on = new Set(k.achp || []); part.push({ s, fd: k.folp, done: C.filter((_, i) => on.has(i)), left: C.filter((_, i) => !on.has(i)), p: Math.round(partFrac(k, w) * 100), note: k.achx || '' }); }
   });
-  need.sort((a, b) => (b.abs.length + (b.notDone ? 1 : 0)) - (a.abs.length + (a.notDone ? 1 : 0)));
-  part.sort((a, b) => a.p - b.p);
+  need.sort((a, b) => (a.done - b.done) || ((b.abs.length + (b.notDone ? 1 : 0)) - (a.abs.length + (a.notDone ? 1 : 0))));
+  part.sort((a, b) => (a.fd - b.fd) || (a.p - b.p));
   return { need, part };
 }
+const folTog = (sid, w, k, on) => `<button type="button" class="ftog${on ? ' on' : ''}" data-fol="${k}" data-sid="${esc(sid)}" data-w="${w}" aria-pressed="${on}">${on ? '✓ تمت المتابعة' : 'تمت المتابعة؟'}</button>`;
 function folPage() {
   const w = wkOf(folWk), { need, part } = folData(w);
   const tag = (t, c) => `<span class="ftag ${c}">${esc(t)}</span>`;
   return `${nav('fol')}<div class="weekbar"><h2>المتابعة</h2><span class="dt">${wName(w)} · ${wDates(w)}</span></div>
     ${wkChips('data-fw', folWk)}
-    <section class="fsec"><h3>يحتاجون متابعة <b class="fcount">${need.length}</b></h3><p class="hint">من غاب بدون عذر أو لم ينجز هذا الأسبوع — اطمئن على أحوالهم.</p>
-      ${need.length ? `<div class="flist">${need.map(x => `<a class="frow" href="#${encodeURIComponent(x.s.id)}"><span class="fn">${esc(x.s.name)}</span><span class="ftags">${x.abs.map(d => tag('غاب بدون عذر · ' + d, 'n')).join('')}${x.notDone ? tag(isOne(w) ? 'لم ينجز مقررات الأسبوع' : 'لم ينجز: ' + x.crs.join('، '), 'n2') : ''}</span></a>`).join('')}</div>` : '<p class="empty">الحمد لله، لا أحد يحتاج متابعة هذا الأسبوع.</p>'}
+    <section class="fsec"><h3>يحتاجون متابعة <b class="fcount">${need.filter(x => !x.done).length}</b></h3><p class="hint">من غاب بدون عذر أو لم ينجز هذا الأسبوع — اطمئن على أحوالهم.</p>
+      ${need.length ? `<div class="flist">${need.map(x => `<div class="frow${x.done ? ' fdone' : ''}"><a class="fn" href="#${encodeURIComponent(x.s.id)}">${esc(x.s.name)}</a><span class="ftags">${x.abs.map(d => tag('غاب بدون عذر · ' + d, 'n')).join('')}${x.notDone ? tag(isOne(w) ? 'لم ينجز مقررات الأسبوع' : 'لم ينجز: ' + x.crs.join('، '), 'n2') : ''}</span>${folTog(x.s.id, w, 'n', x.done)}</div>`).join('')}</div>` : '<p class="empty">الحمد لله، لا أحد يحتاج متابعة هذا الأسبوع.</p>'}
     </section>
-    ${isOne(w) ? `<section class="fsec"><h3>الإنجاز الجزئي <b class="fcount l">${part.length}</b></h3><p class="hint">من كان إنجازه «غير ذلك»: ما أنجزه، وما بقي عليه، وملاحظتك.</p>
-      ${part.length ? `<div class="flist">${part.map(x => `<a class="frow part" href="#${encodeURIComponent(x.s.id)}"><span class="fn">${esc(x.s.name)} <b class="fp" dir="ltr">${x.p}%</b></span><span class="fdet"><span><i>أنجز:</i> ${x.done.length ? esc(x.done.join('، ')) : '—'}</span><span><i>بقي:</i> ${x.left.length ? esc(x.left.join('، ')) : '—'}</span>${x.note ? `<span class="fnote"><i>ملاحظة:</i> ${esc(x.note)}</span>` : ''}</span></a>`).join('')}</div>` : '<p class="empty">لا يوجد إنجاز جزئي هذا الأسبوع.</p>'}
+    ${isOne(w) ? `<section class="fsec"><h3>الإنجاز الجزئي <b class="fcount l">${part.filter(x => !x.fd).length}</b></h3><p class="hint">من كان إنجازه «غير ذلك»: ما أنجزه، وما بقي عليه، وملاحظتك.</p>
+      ${part.length ? `<div class="flist">${part.map(x => `<div class="frow part${x.fd ? ' fdone' : ''}"><a class="fn" href="#${encodeURIComponent(x.s.id)}">${esc(x.s.name)} <b class="fp" dir="ltr">${x.p}%</b></a><span class="fdet"><span><i>أنجز:</i> ${x.done.length ? esc(x.done.join('، ')) : '—'}</span><span><i>بقي:</i> ${x.left.length ? esc(x.left.join('، ')) : '—'}</span>${x.note ? `<span class="fnote"><i>ملاحظة:</i> ${esc(x.note)}</span>` : ''}</span>${folTog(x.s.id, w, 'p', x.fd)}</div>`).join('')}</div>` : '<p class="empty">لا يوجد إنجاز جزئي هذا الأسبوع.</p>'}
     </section>` : ''}`;
 }
 function folBtn() {
@@ -523,7 +524,7 @@ function folBtn() {
   if (!b) { b = document.createElement('a'); b.id = 'folBtn'; b.href = '#fol'; document.body.appendChild(b); }
   const id = decodeURIComponent(location.hash.slice(1));
   if (!ready || !['', 'sum'].includes(id) || !students.length) { b.hidden = true; return; }
-  const n = folData(CUR).need.length; b.hidden = false;
+  const n = folData(CUR).need.filter(x => !x.done).length; b.hidden = false;
   b.innerHTML = `<span>يحتاج متابعة</span>${n ? `<b>${n}</b>` : '<b class="z">✓</b>'}`; b.setAttribute('aria-label', `يحتاج متابعة: ${n}`);
 }
 function render() {
@@ -550,6 +551,9 @@ app.addEventListener('click', async e => {
   const ad = e.target.closest('[data-ad]'); if (ad) { attDay = +ad.dataset.ad; store.set('rwd-attday', String(attDay)); render(); return; }
   const hw = e.target.closest('[data-hw]'); if (hw) { achWk = hw.dataset.hw; store.set('rwd-achwk', achWk); render(); return; }
   const hi = e.target.closest('[data-hi]'); if (hi) { achI = +hi.dataset.hi; store.set('rwd-achi', String(achI)); render(); return; }
+  const ft = e.target.closest('[data-fol]');
+  if (ft) { const sid = ft.dataset.sid, w = +ft.dataset.w, k = ft.dataset.fol, key = 'fol' + k; let v = false;
+    setLocal(sid, w, wk => { wk[key] = !wk[key]; v = wk[key]; }); render(); enqueue({ t: 'fol', sid, w, k, done: v }); return; }
   const fw = e.target.closest('[data-fw]'); if (fw) { folWk = fw.dataset.fw; store.set('rwd-folwk', folWk); render(); return; }
   const sw = e.target.closest('[data-sw]'); if (sw) { sumWk = sw.dataset.sw; store.set('rwd-sumwk', sumWk); render(); return; }
   const act = e.target.closest('[data-act]');

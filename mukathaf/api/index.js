@@ -26,7 +26,7 @@ async function readDoc() {
   for (const c of d.cells || []) {
     const r = records[c.sid] = records[c.sid] || { weeks: {} };
     const wk = r.weeks[c.w] = r.weeks[c.w] || { ach: [0, 0], att: [0, 0], note: '', hifz: { done: 0 } };
-    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'achx') wk.achx = String(c.v || ''); else if (c.f === 'achp') wk.achp = Array.isArray(c.v) ? c.v.filter(n => Number.isInteger(n) && n >= 0 && n < N_ACH) : []; else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d{1,2})$/.exec(c.f); if (m) { const arr = wk[m[1]], i = +m[2]; while (arr.length <= i) arr.push(0); arr[i] = +c.v || 0; } }
+    if (c.f === 'note') wk.note = String(c.v || ''); else if (c.f === 'achx') wk.achx = String(c.v || ''); else if (c.f === 'foln' || c.f === 'folp') wk[c.f] = c.v === true; else if (c.f === 'achp') wk.achp = Array.isArray(c.v) ? c.v.filter(n => Number.isInteger(n) && n >= 0 && n < N_ACH) : []; else if (c.f === 'hifz') wk.hifz = { done: +c.v || 0 }; else { const m = /^(ach|att)(\d{1,2})$/.exec(c.f); if (m) { const arr = wk[m[1]], i = +m[2]; while (arr.length <= i) arr.push(0); arr[i] = +c.v || 0; } }
   }
   return { students: (d.students || []).map(x => ({ id: x.id, name: x.name, order: x.ord, pv: x.pv || 0 })), settings, records };
 }
@@ -151,11 +151,12 @@ module.exports = async (req, res) => {
         const valid = o.t === 'mark' ? ((o.k === 'ach' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ACH) || (o.k === 'att' && Number.isInteger(o.i) && o.i >= 0 && o.i < N_ATT)) && Number.isInteger(o.v) && o.v >= 0 && o.v <= (o.k === 'att' ? 5 : 4)
           : o.t === 'hifz' ? Number.isInteger(o.done) && o.done >= 0 && o.done <= 3
           : o.t === 'note' ? typeof o.note === 'string' && o.note.length <= MAX_NOTE
+          : o.t === 'fol' ? (o.k === 'n' || o.k === 'p') && typeof o.done === 'boolean'
           : o.t === 'achx' ? typeof o.text === 'string' && o.text.length <= 200
           : o.t === 'achp' ? Array.isArray(o.list) && o.list.length <= N_ACH && o.list.every(n => Number.isInteger(n) && n >= 0 && n < N_ACH) : false;
         if (!valid) continue;
-        const f = o.t === 'mark' ? o.k + o.i : o.t;
-        rows[o.sid + '|' + o.w + '|' + f] = { sid: o.sid, w: o.w, f, v: o.t === 'mark' ? o.v : o.t === 'hifz' ? o.done : o.t === 'achx' ? o.text : o.t === 'achp' ? [...new Set(o.list)].sort((a, b) => a - b) : o.note, updated_at: new Date().toISOString() }; n++;
+        const f = o.t === 'mark' ? o.k + o.i : o.t === 'fol' ? 'fol' + o.k : o.t;
+        rows[o.sid + '|' + o.w + '|' + f] = { sid: o.sid, w: o.w, f, v: o.t === 'mark' ? o.v : o.t === 'hifz' || o.t === 'fol' ? o.done : o.t === 'achx' ? o.text : o.t === 'achp' ? [...new Set(o.list)].sort((a, b) => a - b) : o.note, updated_at: new Date().toISOString() }; n++;
       }
       if (n) await rpc('rwd_cells_set', { rows: Object.values(rows).map(({ updated_at, ...x }) => x) });
       return send(200, { ok: true, applied: n });
